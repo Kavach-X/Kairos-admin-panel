@@ -72,7 +72,10 @@ export function ActivityPageClient({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const wide = useWide();
+  const wideScreen = useWide();
+  // Split view (list + review pane) is off: clicking a row opens the full event page in this tab,
+  // prefetched on hover, which feels instant instead of waiting on the in-pane video load.
+  const wide = false as boolean;
   const nowMs = useNow();
   const now = nowMs === null ? null : new Date(nowMs);
 
@@ -154,12 +157,12 @@ export function ActivityPageClient({
     const el = sentinelRef.current;
     if (!el) return;
     const io = new IntersectionObserver((entries) => entries[0]?.isIntersecting && loadMore(), {
-      root: wide ? listRef.current : null,
+      root: wideScreen ? listRef.current : null,
       rootMargin: "400px",
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [loadMore, wide]);
+  }, [loadMore, wideScreen]);
 
   // Poll for newer events under the same filters; show a banner instead of shifting the list under the reader.
   // One steady timer per filter set: the latest list and loading state are read through refs, and each check
@@ -401,7 +404,7 @@ export function ActivityPageClient({
       </div>
 
       {/* List + review pane */}
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(340px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-1 lg:grid-rows-[minmax(0,1fr)]">
         <div className="relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/60 bg-card">
           {newCount > 0 && (
             <button
@@ -456,7 +459,7 @@ export function ActivityPageClient({
                         aria-current={selected || undefined}
                         onClick={() => select(ev.id)}
                         onKeyDown={(e) => e.key === "Enter" && e.currentTarget === e.target && select(ev.id)}
-                        onMouseEnter={() => wide && prefetchEventDetail(ev.id)}
+                        onMouseEnter={() => router.prefetch(`/dashboard/activity/${encodeURIComponent(ev.id)}`)}
                         className={`flex cursor-pointer gap-3 border-b border-l-2 border-b-border/30 px-3 py-2.5 outline-none transition-colors focus-visible:bg-muted/40 ${
                           selected ? "border-l-primary bg-primary/5" : "border-l-transparent hover:bg-muted/30"
                         }`}

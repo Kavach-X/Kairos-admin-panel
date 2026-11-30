@@ -205,6 +205,9 @@ export function EventDetailClient({ initial }: { initial: EventDetailInitial }) 
                 <video
                   key={active.url}
                   src={active.url}
+                  poster={media.find((m) => m.kind === "image")?.url}
+                  preload="auto"
+                  autoPlay
                   controls
                   muted
                   playsInline
