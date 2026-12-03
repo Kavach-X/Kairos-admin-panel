@@ -46,6 +46,8 @@ export function LoginForm({ initialError }: LoginFormProps) {
         "Access denied: This account is authenticated but does not possess SuperAdmin privileges in Kairos."
       );
       authClient.signOut().catch(() => {});
+    } else if (initialError === "oauth_failed") {
+      setError("Google sign-in could not be completed. Please try again.");
     } else if (initialError) {
       setError("Authentication failed. Please verify your credentials.");
     }
@@ -210,12 +212,24 @@ export function LoginForm({ initialError }: LoginFormProps) {
     setError(null);
     startTransition(async () => {
       try {
-        // Use full absolute frontend callback URL so Better Auth redirects back to Next.js
-        const callbackURL = `${window.location.origin}/dashboard`;
-        await authClient.signIn.social({
+        // Google lands on the backend's /oauth-bridge first: the session cookie
+        // is set on the backend's domain, so the bridge mints a one-time token
+        // and redirects to /auth/callback, which exchanges it and checks the
+        // SuperAdmin role (same as the OTP flows).
+        const origin = window.location.origin;
+        const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL!.replace(/\/$/, "");
+        const authBasePath = process.env.NEXT_PUBLIC_AUTH_BASE_PATH || "/api/auth";
+        const callbackURL = `${backendUrl}${authBasePath}/oauth-bridge?redirect=${encodeURIComponent(
+          `${origin}/auth/callback`
+        )}`;
+        const result = await authClient.signIn.social({
           provider: "google",
           callbackURL,
+          errorCallbackURL: `${origin}/login?error=oauth_failed`,
         });
+        if (result?.error) {
+          setError(result.error.message || "Failed to initiate Google sign-in. Please try again.");
+        }
       } catch {
         setError("Failed to initiate Google sign-in. Please try again.");
       }
@@ -338,7 +352,22 @@ export function LoginForm({ initialError }: LoginFormProps) {
               )}
             </Button>
           </form>
-          {/* Google Sign In hidden temporarily per instruction */}
+          <div className="flex items-center gap-2">
+            <div className="h-px flex-1 bg-border/70" />
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">or</span>
+            <div className="h-px flex-1 bg-border/70" />
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-9 text-xs"
+            onClick={handleGoogleSignIn}
+            disabled={isPending}
+          >
+            <GoogleIcon className="size-3.5" />
+            Continue with Google
+          </Button>
         </div>
       ) : (
         /* OTP Step */
@@ -415,5 +444,16 @@ export function LoginForm({ initialError }: LoginFormProps) {
         </div>
       )}
     </div>
+  );
+}
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.63h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.8z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.72-4.95H1.27v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.39l4.01-3.1z" />
+      <path fill="#EA4335" d="M12 4.75c1.76 0 3.35.61 4.6 1.8l3.44-3.44A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.27 6.61l4.01 3.1C6.22 6.86 8.87 4.75 12 4.75z" />
+    </svg>
   );
 }

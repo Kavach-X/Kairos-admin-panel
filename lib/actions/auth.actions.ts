@@ -194,6 +194,48 @@ export async function verifyAdminRole(
   }
 }
 
+// ─── Complete Google (OAuth) Sign In ─────────────────────────
+// After Google sign-in the backend's /api/auth/oauth-bridge redirects here with
+// a short-lived single-use token. Exchanging it server-to-server yields the
+// session token, which then goes through the same SuperAdmin check and cookie
+// setup as the OTP flows.
+
+export async function completeOAuthSignIn(
+  oneTimeToken: string
+): Promise<AuthActionResult> {
+  if (!oneTimeToken || oneTimeToken.length > 256) {
+    return { success: false, error: "Invalid sign-in link. Please try again." };
+  }
+
+  let sessionToken: string | undefined;
+  try {
+    const res = await backendFetch(`${BACKEND_URL}/api/auth/one-time-token/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", origin: BACKEND_URL },
+      body: JSON.stringify({ token: oneTimeToken }),
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return {
+        success: false,
+        error: "Google sign-in link expired or was already used. Please try again.",
+      };
+    }
+
+    const data = await res.json().catch(() => null);
+    sessionToken = data?.session?.token;
+  } catch {
+    return { success: false, error: "Could not reach authentication server." };
+  }
+
+  if (!sessionToken) {
+    return { success: false, error: "Google sign-in did not return a session." };
+  }
+
+  return verifyAdminRole(sessionToken);
+}
+
 // ─── Sign Out Server Action ──────────────────────────────────
 
 export async function signOutAdmin(): Promise<void> {
