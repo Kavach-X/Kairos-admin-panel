@@ -11,7 +11,8 @@ import { DeviceTunnelPanel } from "@/components/dashboard/devices/device-tunnel-
 import { DeviceDetailTabs } from "@/components/dashboard/devices/device-detail-tabs";
 import { LastSeen } from "@/components/dashboard/devices/relative-time";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
-import { modelSpecRows } from "@/components/dashboard/devices/model-specs";
+import { modelSpecRows, readModelSpecs } from "@/components/dashboard/devices/model-specs";
+import { DeviceSubscriptionCard } from "@/components/dashboard/billing/device-subscription-card";
 import { CameraRow } from "@/components/dashboard/customers/customer-detail-client";
 import { EmptyTableRow } from "@/components/dashboard/list-page";
 import { CardShell } from "@/components/dashboard/analytics/viz";
@@ -131,6 +132,17 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
         hardware={
           <>
             <DeviceTunnelPanel key={device.device_id} deviceId={device.device_id} inventoryStatus={device.inventory_status} />
+            <CardShell title="Subscription">
+              <DeviceSubscriptionCard
+                device={{
+                  deviceId: device.device_id,
+                  modelCode: device.modelCode,
+                  customerName: customer?.name ?? null,
+                  maxCameras: readModelSpecs(device.model?.specs).maxCameras,
+                }}
+                canSubscribe={Boolean(device.businessAccountId) && (device.inventory_status === "ASSIGNED" || device.inventory_status === "INSTALLED")}
+              />
+            </CardShell>
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <CardShell title="Installation">
                 <Facts

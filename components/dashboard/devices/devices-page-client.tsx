@@ -156,6 +156,8 @@ export function DevicesPageClient({
     device: Device | { device_id: string; ownerBusinessAccount?: { name: string } };
   } | null>(null);
   const [isActionPending, startActionTransition] = React.useTransition();
+  // A device with a live subscription needs a second, explicit yes before it can be returned or decommissioned.
+  const [liveSubPrompt, setLiveSubPrompt] = React.useState<{ message: string; run: () => void } | null>(null);
 
   function handleDelete(deviceId: string) {
     startActionTransition(async () => {
@@ -169,9 +171,14 @@ export function DevicesPageClient({
     });
   }
 
-  function handleDecommission(deviceId: string) {
+  function handleDecommission(deviceId: string, confirmCancelSubscription = false) {
     startActionTransition(async () => {
-      const res = await decommissionDeviceAction(deviceId, "Decommissioned after maintenance triage");
+      const res = await decommissionDeviceAction(deviceId, "Decommissioned after maintenance triage", confirmCancelSubscription);
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleDecommission(deviceId, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${deviceId} has been decommissioned`);
         setConfirmDialog(null);
@@ -193,9 +200,14 @@ export function DevicesPageClient({
     });
   }
 
-  function handleReturnToStock(deviceId: string) {
+  function handleReturnToStock(deviceId: string, confirmCancelSubscription = false) {
     startActionTransition(async () => {
-      const res = await returnToStockAction(deviceId, "Returned to active warehouse stock after triage");
+      const res = await returnToStockAction(deviceId, "Returned to active warehouse stock after triage", confirmCancelSubscription);
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleReturnToStock(deviceId, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${deviceId} returned to IN_STOCK`);
         setConfirmDialog(null);
@@ -205,11 +217,17 @@ export function DevicesPageClient({
     });
   }
 
-  function handleUnassign(device: Device) {
+  function handleUnassign(device: Device, confirmCancelSubscription = false) {
     startActionTransition(async () => {
       const res = await unassignDeviceAction(device.device_id, {
         notes: "Unassigned from customer",
+        confirmCancelSubscription,
       });
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleUnassign(device, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${device.device_id} unassigned successfully`);
         setConfirmDialog(null);
@@ -645,6 +663,22 @@ export function DevicesPageClient({
           } else {
             handleUnassign(confirmDialog.device as Device);
           }
+        }}
+      />
+
+      <ConfirmModal
+        open={liveSubPrompt !== null}
+        onOpenChange={(open) => !open && setLiveSubPrompt(null)}
+        title="This device has a live subscription"
+        description={liveSubPrompt?.message ?? ""}
+        variant="warning"
+        confirmText="Cancel subscription and continue"
+        cancelText="Go back"
+        loading={isActionPending}
+        onConfirm={() => {
+          const prompt = liveSubPrompt;
+          setLiveSubPrompt(null);
+          prompt?.run();
         }}
       />
     </div>

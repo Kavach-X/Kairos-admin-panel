@@ -467,8 +467,8 @@ export async function assignToCustomerAction(data: {
 
 export async function unassignDeviceAction(
   deviceId: string,
-  data?: { targetStatus?: string; notes?: string }
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  data?: { targetStatus?: string; notes?: string; confirmCancelSubscription?: boolean }
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -482,7 +482,7 @@ export async function unassignDeviceAction(
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to unassign device" };
+      return { success: false, error: json?.message || "Failed to unassign device", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");
@@ -494,8 +494,9 @@ export async function unassignDeviceAction(
 
 export async function decommissionDeviceAction(
   deviceId: string,
-  reason?: string
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  reason?: string,
+  confirmCancelSubscription = false
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -503,13 +504,13 @@ export async function decommissionDeviceAction(
       {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ reason, confirmCancelSubscription }),
       }
     );
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to decommission device" };
+      return { success: false, error: json?.message || "Failed to decommission device", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");
@@ -548,8 +549,9 @@ export async function moveToMaintenanceAction(
 
 export async function returnToStockAction(
   deviceId: string,
-  notes?: string
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  notes?: string,
+  confirmCancelSubscription = false
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -557,13 +559,13 @@ export async function returnToStockAction(
       {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ notes, confirmCancelSubscription }),
       }
     );
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to return device to stock" };
+      return { success: false, error: json?.message || "Failed to return device to stock", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");

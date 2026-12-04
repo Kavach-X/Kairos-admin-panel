@@ -30,6 +30,7 @@ import {
   ChartColumn,
   CreditCard,
   Cpu,
+  Layers,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -49,6 +50,13 @@ const NAV_ITEMS = [
       { label: "Vendors", href: "/dashboard/vendors", icon: Store },
       { label: "Customers", href: "/dashboard/customers", icon: Building2 },
       { label: "Team", href: "/dashboard/team", icon: Users },
+    ],
+  },
+  {
+    group: "Billing",
+    items: [
+      { label: "Subscriptions", href: "/dashboard/subscriptions", icon: CreditCard },
+      { label: "Plans", href: "/dashboard/plans", icon: Layers },
     ],
   },
   {
@@ -193,6 +201,8 @@ function getPageTitle(pathname: string): string {
     "/dashboard/vendors": "Vendors",
     "/dashboard/customers": "Customers",
     "/dashboard/tickets": "Tickets",
+    "/dashboard/subscriptions": "Subscriptions",
+    "/dashboard/plans": "Plans",
     "/dashboard/bank-details": "Bank Details",
     "/dashboard/account": "My Account",
   };

@@ -715,3 +715,89 @@ export interface AnalyticsFilterOptions {
   devices: Array<{ deviceId: string; accountId: string | null; accountName: string | null }>;
   customers: Array<{ id: string; name: string }>;
 }
+
+// ─── Billing: plans, features, subscriptions ─────────────────
+export type SubscriptionStatus = "PENDING" | "ACTIVE" | "GRACE" | "SUSPENDED" | "CANCELLED";
+
+export interface BillingFeature {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+}
+
+export interface BillingPlanPrice {
+  id: string;
+  /** Whole paise, without GST. */
+  pricePerCameraPaise: number;
+  billingPeriod: string;
+  razorpayPlanId: string | null;
+  isCurrent?: boolean;
+  createdAt: string;
+}
+
+export interface BillingPlan {
+  id: string;
+  name: string;
+  description: string | null;
+  note: string | null;
+  isActive: boolean;
+  features: Array<{ id: string; code: string; name: string }>;
+  deviceModels: Array<{ id: string; code: string; name: string }>;
+  currentPrice: BillingPlanPrice | null;
+  liveSubscriptions: number;
+}
+
+export interface SubscriptionRow {
+  id: string;
+  status: SubscriptionStatus;
+  cameraCount: number;
+  deviceId: string;
+  businessAccountId: string;
+  planPriceId: string;
+  razorpaySubscriptionId: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtCycleEnd: boolean;
+  startedAt: string | null;
+  cancelledAt: string | null;
+  replacesSubscriptionId: string | null;
+  startAt: string | null;
+  note: string | null;
+  createdAt: string;
+  planPrice: { id: string; pricePerCameraPaise: number; plan: { id: string; name: string } };
+  device: { device_id: string; modelCode: string };
+  businessAccount: { id: string; name: string };
+}
+
+export interface SubscriptionEventRow {
+  id: string;
+  type: string;
+  fromStatus: SubscriptionStatus | null;
+  toStatus: SubscriptionStatus | null;
+  actorUserId: string | null;
+  reason: string | null;
+  data: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface SubscriptionDetail extends SubscriptionRow {
+  events: SubscriptionEventRow[];
+  scheduledChange: { quantity: number | null; at: string | null } | null;
+}
+
+export interface CameraChangeResult {
+  /** EDIT = card, Razorpay edits it. REPLACE = a new subscription the customer must approve. */
+  mode: "EDIT" | "REPLACE";
+  from: number;
+  to: number;
+  effectiveAt: string | null;
+  paymentLink: string | null;
+  camerasThatWillStop: Array<{ id: string; name: string; channelNumber: number }>;
+  message: string | null;
+}
+
+export interface CreateSubscriptionResult {
+  subscription: SubscriptionRow;
+  paymentLink: string | null;
+  monthlyAmountPaise: number;
+}
