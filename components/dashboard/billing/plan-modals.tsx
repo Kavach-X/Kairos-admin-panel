@@ -13,7 +13,7 @@ import {
   updateBillingPlanAction,
 } from "@/lib/actions/billing.actions";
 import type { BillingFeature, BillingPlan, DeviceModel } from "@/lib/types";
-import { formatRupees } from "./billing-format";
+import { describePrice, formatRupees, gstOn } from "./billing-format";
 
 function Field({ label, hint, children }: { label: React.ReactNode; hint?: string; children: React.ReactNode }) {
   return (
@@ -233,23 +233,27 @@ export function PriceModal({
   );
 }
 
+const GST_RATES = [18, 12, 5, 28, 0];
+
 function PriceForm({ plan, onOpenChange, onSuccess }: { plan: BillingPlan; onOpenChange: (open: boolean) => void; onSuccess: () => void }) {
   const [rupees, setRupees] = React.useState("");
+  const [rate, setRate] = React.useState(18);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const paise = Math.round(Number(rupees) * 100);
-  const valid = Number.isFinite(paise) && paise >= 100;
+  const base = Math.round(Number(rupees) * 100);
+  const valid = Number.isFinite(base) && base >= 100;
+  const gst = valid ? gstOn(base, rate) : 0;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!valid) return setError("Enter a price of at least ₹1 per camera per month");
     setLoading(true);
     setError(null);
-    const res = await createPlanPriceAction(plan.id, paise);
+    const res = await createPlanPriceAction(plan.id, base, rate);
     setLoading(false);
     if (!res.success) return setError(res.error || "Could not create the price");
-    toast.success(`New price ${formatRupees(paise)} per camera is live for new subscriptions`);
+    toast.success(`New price ${formatRupees(base)} + ${rate}% GST is live for new subscriptions`);
     onSuccess();
     onOpenChange(false);
   }
@@ -259,25 +263,56 @@ function PriceForm({ plan, onOpenChange, onSuccess }: { plan: BillingPlan; onOpe
       <DialogHeader>
         <DialogTitle>New price for {plan.name}</DialogTitle>
         <DialogDescription>
-          {plan.currentPrice ? `Current price is ${formatRupees(plan.currentPrice.pricePerCameraPaise)} per camera per month. ` : ""}
+          {plan.currentPrice ? `Current price: ${describePrice(plan.currentPrice)} per camera per month. ` : ""}
           Customers who already subscribed keep their old price. Only new subscriptions use the new one.
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="flex flex-col gap-3.5 py-1">
         <ErrorBox message={error} />
-        <Field label="Price per camera per month (₹, without GST)" hint="Example: 1000 means ₹1,000 per camera. 4 cameras are billed ₹4,000 a month.">
-          <Input
-            type="number"
-            min={1}
-            step="0.01"
-            value={rupees}
-            onChange={(e) => setRupees(e.target.value)}
-            placeholder="e.g. 1000"
-            className="text-xs"
-            autoFocus
-            required
-          />
-        </Field>
+        <div className="grid grid-cols-[1fr_8rem] gap-3">
+          <Field label="Base price per camera per month (₹, without GST)" hint="This is the price shown to customers everywhere.">
+            <Input
+              type="number"
+              min={1}
+              step="0.01"
+              value={rupees}
+              onChange={(e) => setRupees(e.target.value)}
+              placeholder="e.g. 1000"
+              className="text-xs"
+              autoFocus
+              required
+            />
+          </Field>
+          <Field label="GST on top">
+            <select
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value))}
+              className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              {GST_RATES.map((r) => (
+                <option key={r} value={r}>
+                  {r}%
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        {valid && (
+          <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Base price</span>
+              <span>{formatRupees(base)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">GST {rate}%</span>
+              <span>{formatRupees(gst)}</span>
+            </div>
+            <div className="mt-1 flex justify-between border-t border-border/50 pt-1 font-semibold">
+              <span>Razorpay charges per camera</span>
+              <span>{formatRupees(base + gst)}</span>
+            </div>
+          </div>
+        )}
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel

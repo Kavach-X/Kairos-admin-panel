@@ -7,15 +7,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
-import { createSubscriptionAction } from "@/lib/actions/billing.actions";
+import {
+  createSubscriptionAction,
+  getAccountBillingDetailsAction,
+  getGstStatesAction,
+  saveAccountBillingDetailsAction,
+} from "@/lib/actions/billing.actions";
 import { getDevicesAction } from "@/lib/actions/device.actions";
 import { readModelSpecs } from "@/components/dashboard/devices/model-specs";
-import type { BillingPlan, Device } from "@/lib/types";
+import type { BillingDetails, BillingPlan, Device, GstState } from "@/lib/types";
 import { formatRupees } from "./billing-format";
 
 /** The device a subscription is being created for. */
 export interface SubscriptionDevice {
   deviceId: string;
+  /** The customer account that owns the device. Billing details (name, state, GSTIN) belong to it. */
+  accountId: string | null;
   modelCode: string;
   customerName: string | null;
   maxCameras: number | null;
@@ -23,6 +30,9 @@ export interface SubscriptionDevice {
 
 const SELECT_CLASS =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-50";
+
+/** UPI AutoPay works only up to this much per charge (total including GST). Above it: card only. */
+const UPI_LIMIT_PAISE = 1_500_000;
 
 export function CreateSubscriptionModal({
   open,
@@ -40,7 +50,7 @@ export function CreateSubscriptionModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         {open && <Form plans={plans} preset={preset ?? null} onOpenChange={onOpenChange} onSuccess={onSuccess} />}
       </DialogContent>
     </Dialog>
@@ -50,6 +60,7 @@ export function CreateSubscriptionModal({
 function toSubscriptionDevice(d: Device): SubscriptionDevice {
   return {
     deviceId: d.device_id,
+    accountId: d.businessAccountId,
     modelCode: d.modelCode,
     customerName: d.ownerBusinessAccount?.name ?? null,
     maxCameras: readModelSpecs(d.model?.specs).maxCameras,
@@ -74,8 +85,41 @@ function Form({
   const [cameras, setCameras] = React.useState("1");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [created, setCreated] = React.useState<{ link: string | null; monthly: number; warnings: string[] } | null>(null);
+  const [created, setCreated] = React.useState<{ link: string | null; total: number; warnings: string[] } | null>(null);
   const [copied, setCopied] = React.useState(false);
+
+  // Billing details of the customer account: who we invoice, and the state (decides CGST+SGST or IGST)
+  const [states, setStates] = React.useState<GstState[]>([]);
+  const [billing, setBilling] = React.useState<BillingDetails | null | undefined>(undefined); // undefined = loading
+  const [editBilling, setEditBilling] = React.useState(false);
+  const [legalName, setLegalName] = React.useState<string | null>(null);
+  const [stateCode, setStateCode] = React.useState("");
+  const [gstin, setGstin] = React.useState("");
+
+  React.useEffect(() => {
+    let alive = true;
+    getGstStatesAction().then((res) => {
+      if (alive && res.success && res.data) setStates(res.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const accountId = device?.accountId ?? null;
+  React.useEffect(() => {
+    if (!accountId) return;
+    let alive = true;
+    getAccountBillingDetailsAction(accountId).then((res) => {
+      if (alive) setBilling(res.success ? (res.data ?? null) : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [accountId]);
+
+  const showBillingForm = billing === null || editBilling;
+  const nameValue = legalName ?? device?.customerName ?? "";
 
   // Only plans that are offered, have a price, and support this device's model
   const eligible = React.useMemo(
@@ -87,7 +131,11 @@ function Form({
   const count = Number(cameras);
   const max = device?.maxCameras ?? null;
   const countOk = Number.isInteger(count) && count >= 1 && (max === null || count <= max);
-  const monthly = plan?.currentPrice && countOk ? plan.currentPrice.pricePerCameraPaise * count : null;
+
+  const price = plan?.currentPrice ?? null;
+  const subtotal = price && countOk ? price.pricePerCameraPaise * count : null;
+  const total = price && countOk ? price.grossPricePerCameraPaise * count : null;
+  const gstAmount = subtotal !== null && total !== null ? total - subtotal : null;
 
   async function searchDevices(query: string): Promise<SearchableOption[]> {
     const res = await getDevicesAction({ search: query, limit: 20 });
@@ -100,18 +148,58 @@ function Form({
       });
   }
 
+  function pickDevice(val: string, opt?: SearchableOption) {
+    setDevice(known.current.get(val) ?? null);
+    setDeviceOption(opt ?? null);
+    setBilling(undefined);
+    setEditBilling(false);
+    setLegalName(null);
+    setStateCode("");
+    setGstin("");
+  }
+
+  function startEditBilling() {
+    if (billing) {
+      setLegalName(billing.legalName);
+      setStateCode(billing.stateCode);
+      setGstin(billing.gstin ?? "");
+    }
+    setEditBilling(true);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!device || !plan || !countOk) return;
+    if (!device || !plan || !countOk || !accountId) return;
     setLoading(true);
     setError(null);
+
+    // 1. billing details first (state is needed for tax)
+    if (showBillingForm) {
+      if (nameValue.trim().length < 2) {
+        setLoading(false);
+        return setError("Enter the name to put on invoices");
+      }
+      if (!stateCode) {
+        setLoading(false);
+        return setError("Choose the billing state");
+      }
+      const saved = await saveAccountBillingDetailsAction(accountId, { legalName: nameValue.trim(), stateCode, gstin: gstin.trim() || null });
+      if (!saved.success || !saved.data) {
+        setLoading(false);
+        return setError(saved.error || "Could not save the billing details");
+      }
+      setBilling(saved.data);
+      setEditBilling(false);
+    }
+
+    // 2. the subscription
     const res = await createSubscriptionAction({ deviceId: device.deviceId, planId: plan.id, cameraCount: count });
     setLoading(false);
     if (!res.success || !res.data) return setError(res.error || "Could not create the subscription");
     toast.success("Subscription created. Send the payment link to the customer.");
     setCreated({
       link: res.data.paymentLink,
-      monthly: res.data.monthlyAmountPaise,
+      total: res.data.totalPaise ?? res.data.monthlyAmountPaise,
       warnings: (res.warnings ?? []).map((w) => (typeof w === "string" ? w : w.message)),
     });
     onSuccess?.();
@@ -129,7 +217,7 @@ function Form({
         <DialogHeader>
           <DialogTitle>Subscription created</DialogTitle>
           <DialogDescription>
-            The customer pays {formatRupees(created.monthly)} a month (without GST). The subscription starts when they approve the first payment.
+            The customer pays {formatRupees(created.total)} a month, including GST. The subscription starts when they approve the first payment.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3 py-1">
@@ -163,7 +251,7 @@ function Form({
     <>
       <DialogHeader>
         <DialogTitle>New subscription</DialogTitle>
-        <DialogDescription>One subscription per device. The customer pays for the full camera count every month.</DialogDescription>
+        <DialogDescription>One subscription per device. The customer pays for the full camera count every month, with GST added.</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="flex flex-col gap-3.5 py-1">
         {error && (
@@ -184,10 +272,7 @@ function Form({
             <SearchableSelect
               value={device?.deviceId ?? ""}
               selectedOption={deviceOption}
-              onValueChange={(val, opt) => {
-                setDevice(known.current.get(val) ?? null);
-                setDeviceOption(opt ?? null);
-              }}
+              onValueChange={pickDevice}
               onSearch={searchDevices}
               placeholder="Search an assigned device..."
               searchPlaceholder="Device id or customer name"
@@ -204,6 +289,7 @@ function Form({
             {eligible.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} · {formatRupees(p.currentPrice!.pricePerCameraPaise)} per camera
+                {p.currentPrice!.gstRatePercent > 0 ? ` + ${p.currentPrice!.gstRatePercent}% GST` : " (no GST)"}
               </option>
             ))}
           </select>
@@ -217,9 +303,77 @@ function Form({
           </p>
         </div>
 
-        {monthly !== null && (
+        {/* Billing details: needed for tax. State is required for every customer, B2C or B2B. */}
+        {device && billing !== undefined && (
+          <div className="flex flex-col gap-2.5 rounded-lg border border-border/60 p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium">Billing details</span>
+              {billing && !editBilling && (
+                <button type="button" onClick={startEditBilling} className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                  Edit
+                </button>
+              )}
+            </div>
+            {showBillingForm ? (
+              <>
+                {billing === null && (
+                  <p className="text-[11px] text-muted-foreground">
+                    This customer has no billing details yet. The state is needed for GST. Add a GSTIN only if the customer is a registered business (B2B).
+                  </p>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium">Name on invoices</label>
+                    <Input value={nameValue} onChange={(e) => setLegalName(e.target.value)} className="text-xs" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-xs font-medium">Billing state</label>
+                    <select value={stateCode} onChange={(e) => setStateCode(e.target.value)} className={SELECT_CLASS}>
+                      <option value="">Choose a state</option>
+                      {states.map((s) => (
+                        <option key={s.code} value={s.code}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-medium">GSTIN (optional, makes it a B2B sale)</label>
+                  <Input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} placeholder="e.g. 27AAPFU0939F1ZV" className="font-mono text-xs" maxLength={15} />
+                </div>
+              </>
+            ) : (
+              billing && (
+                <div className="text-xs">
+                  {billing.legalName}, {billing.stateName ?? billing.stateCode}{" "}
+                  <span className="rounded border border-border/60 px-1 py-0 text-[10px] text-muted-foreground">{billing.customerType}</span>
+                  {billing.gstin && <span className="ml-1 font-mono text-[11px] text-muted-foreground">{billing.gstin}</span>}
+                </div>
+              )
+            )}
+          </div>
+        )}
+
+        {subtotal !== null && total !== null && gstAmount !== null && price && (
           <div className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-xs">
-            Monthly bill: <span className="font-semibold">{formatRupees(monthly)}</span> <span className="text-muted-foreground">(without GST)</span>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">{count} × {formatRupees(price.pricePerCameraPaise)}</span>
+              <span>{formatRupees(subtotal)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">GST {price.gstRatePercent}%</span>
+              <span>{formatRupees(gstAmount)}</span>
+            </div>
+            <div className="mt-1 flex justify-between border-t border-border/50 pt-1 font-semibold">
+              <span>Charged every month</span>
+              <span>{formatRupees(total)}</span>
+            </div>
+            {total > UPI_LIMIT_PAISE && (
+              <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+                Above {formatRupees(UPI_LIMIT_PAISE)}: UPI AutoPay is not available, the customer must pay by card (and may need to approve each month).
+              </p>
+            )}
           </div>
         )}
 
@@ -227,7 +381,7 @@ function Form({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
             Cancel
           </Button>
-          <Button type="submit" disabled={loading || !device || !plan || !countOk} className="gap-2">
+          <Button type="submit" disabled={loading || !device || !plan || !countOk || billing === undefined} className="gap-2">
             {loading && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
             {loading ? "Creating..." : "Create subscription"}
           </Button>

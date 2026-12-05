@@ -42,7 +42,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Subscriptions"
-        subtitle={`${rows.length} total · ${count("ACTIVE")} active${needsAttention ? ` · ${needsAttention} with a payment problem` : ""} · amounts are without GST`}
+        subtitle={`${rows.length} total · ${count("ACTIVE")} active${needsAttention ? ` · ${needsAttention} with a payment problem` : ""} · monthly amount is what the customer is charged, including GST`}
         actions={
           <>
             <SearchBox value={search} onChange={setSearch} placeholder="Search device, customer, plan..." className="w-64" />
@@ -77,7 +77,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                 <th className={TH}>Device</th>
                 <th className={TH}>Plan</th>
                 <th className={`${TH} text-right`}>Cameras</th>
-                <th className={`${TH} text-right`}>Monthly</th>
+                <th className={`${TH} text-right`}>Monthly (with GST)</th>
                 <th className={TH}>Status</th>
                 <th className={TH}>Renews</th>
               </tr>
@@ -100,7 +100,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                       <td className="px-4 py-3 font-mono">{r.deviceId}</td>
                       <td className="px-4 py-3 text-muted-foreground">{r.planPrice.plan.name}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.cameraCount}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{formatRupees(r.cameraCount * r.planPrice.pricePerCameraPaise)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{formatRupees(r.cameraCount * r.planPrice.grossPricePerCameraPaise)}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">

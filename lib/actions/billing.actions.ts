@@ -5,6 +5,9 @@ import { headers, cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { verifyAdminAccess } from "@/lib/session";
 import type {
+  DeviceCustomerView,
+  BillingDetails,
+  GstState,
   BillingFeature,
   BillingPlan,
   CameraChangeResult,
@@ -118,10 +121,10 @@ export async function updateBillingPlanAction(
   return res;
 }
 
-export async function createPlanPriceAction(planId: string, pricePerCameraPaise: number) {
-  const res = await billingCall<{ id: string; pricePerCameraPaise: number }>(
+export async function createPlanPriceAction(planId: string, pricePerCameraPaise: number, gstRatePercent?: number) {
+  const res = await billingCall<{ id: string; pricePerCameraPaise: number; grossPricePerCameraPaise: number }>(
     `${BILLING}/plans/${encodeURIComponent(planId)}/prices`,
-    post({ pricePerCameraPaise }),
+    post({ pricePerCameraPaise, ...(gstRatePercent !== undefined ? { gstRatePercent } : {}) }),
     "Failed to create price"
   );
   if (res.success) revalidatePath("/dashboard/plans");
@@ -206,4 +209,34 @@ export async function syncSubscriptionAction(id: string) {
   );
   if (res.success) revalidatePath("/dashboard/subscriptions");
   return res;
+}
+
+// ─── Billing details (name, state, GSTIN) ────────────────────
+
+export async function getGstStatesAction() {
+  return billingCall<GstState[]>(`${BACKEND_URL}/api/v1/meta/gst-states`, undefined, "Failed to load the state list");
+}
+
+export async function getAccountBillingDetailsAction(accountId: string) {
+  return billingCall<BillingDetails | null>(`${BILLING}/accounts/${encodeURIComponent(accountId)}/billing-details`, undefined, "Failed to load billing details");
+}
+
+export async function saveAccountBillingDetailsAction(
+  accountId: string,
+  data: { legalName: string; stateCode: string; gstin?: string | null; addressLine?: string | null; city?: string | null; pincode?: string | null }
+) {
+  return billingCall<BillingDetails>(
+    `${BILLING}/accounts/${encodeURIComponent(accountId)}/billing-details`,
+    { method: "PUT", body: JSON.stringify(data) },
+    "Failed to save billing details"
+  );
+}
+
+/** What the customer app shows for this device (tab, button, badge). null when it has no customer. */
+export async function getDeviceCustomerViewAction(deviceId: string) {
+  return billingCall<DeviceCustomerView | null>(
+    `${BILLING}/devices/${encodeURIComponent(deviceId)}/customer-view`,
+    undefined,
+    "Failed to load what the customer sees"
+  );
 }

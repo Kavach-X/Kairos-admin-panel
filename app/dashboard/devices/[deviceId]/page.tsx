@@ -113,14 +113,12 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
                   <tr>
                     <th className={TH}>Camera</th>
                     <th className={TH}>Address</th>
-                    <th className={TH}>Stream</th>
-                    <th className={TH}>Detects</th>
                     <th className={TH}>Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {cameras.length === 0 ? (
-                    <EmptyTableRow colSpan={5} icon={Video} title="No cameras yet" hint="Cameras appear here once they are added at the customer's site." />
+                    <EmptyTableRow colSpan={3} icon={Video} title="No cameras yet" hint="Cameras appear here once they are added at the customer's site." />
                   ) : (
                     cameras.map((cam) => <CameraRow key={cam.id} cam={cam} />)
                   )}
@@ -136,6 +134,7 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
               <DeviceSubscriptionCard
                 device={{
                   deviceId: device.device_id,
+                  accountId: device.businessAccountId,
                   modelCode: device.modelCode,
                   customerName: customer?.name ?? null,
                   maxCameras: readModelSpecs(device.model?.specs).maxCameras,
@@ -162,7 +161,12 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
                     { label: "Held by", value: custodian },
                     { label: "Installed by", value: device.installedByVendor?.name || "Direct" },
                     { label: "Address", value: device.installation_address },
+                    { label: "Customer's name for it", value: device.displayName || null },
                     { label: "First activated", value: device.activated_at ? DATE.format(new Date(device.activated_at)) : "Never" },
+                    {
+                      label: "Last activated",
+                      value: device.lastActivatedAt && device.lastActivatedAt !== device.activated_at ? DATE.format(new Date(device.lastActivatedAt)) : null,
+                    },
                   ]}
                 />
                 {device.installation_notes && (

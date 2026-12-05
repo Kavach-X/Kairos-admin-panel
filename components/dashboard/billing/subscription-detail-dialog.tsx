@@ -111,7 +111,9 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
   }
 
   const badge = STATUS_BADGE[sub.status];
-  const monthly = sub.cameraCount * sub.planPrice.pricePerCameraPaise;
+  const subtotal = sub.cameraCount * sub.planPrice.pricePerCameraPaise;
+  const monthly = sub.cameraCount * sub.planPrice.grossPricePerCameraPaise;
+  const gstTotal = monthly - subtotal;
   const isReplacement = sub.replacesSubscriptionId !== null && sub.status === "PENDING";
   const canChange = sub.status === "ACTIVE" && !sub.cancelAtCycleEnd;
   const newCount = Number(cameras);
@@ -148,9 +150,26 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
       <div className="flex flex-col gap-4">
         <div className="rounded-lg border border-border/60 px-3">
           <Row label="Cameras paid for">{sub.cameraCount}</Row>
-          <Row label="Price per camera (without GST)">{formatRupees(sub.planPrice.pricePerCameraPaise)}</Row>
-          <Row label="Monthly bill (without GST)">
+          <Row label="Price per camera (base)">{formatRupees(sub.planPrice.pricePerCameraPaise)}</Row>
+          <Row label="Subtotal">{formatRupees(subtotal)}</Row>
+          <Row label={sub.planPrice.gstRatePercent > 0 ? `GST ${sub.planPrice.gstRatePercent}%` : "GST"}>
+            {sub.planPrice.gstRatePercent > 0 ? formatRupees(gstTotal) : "none (price created before GST was added)"}
+          </Row>
+          <Row label="Monthly bill (charged)">
             <span className="font-semibold">{formatRupees(monthly)}</span>
+          </Row>
+          <Row label="Billed to">
+            {sub.billingSnapshot ? (
+              <span>
+                {sub.billingSnapshot.legalName}, {sub.billingSnapshot.stateName ?? sub.billingSnapshot.stateCode}{" "}
+                <Badge variant={sub.billingSnapshot.customerType === "B2B" ? "info" : "secondary"} className="ml-1 px-1.5 py-0 text-[10px]">
+                  {sub.billingSnapshot.customerType}
+                </Badge>
+                {sub.billingSnapshot.gstin && <span className="ml-1 font-mono text-[11px] text-muted-foreground">{sub.billingSnapshot.gstin}</span>}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">not recorded (created before billing details)</span>
+            )}
           </Row>
           <Row label={sub.status === "CANCELLED" ? "Service until" : "Renews on"}>{formatDate(sub.currentPeriodEnd)}</Row>
           {isReplacement && <Row label="Starts on">{formatDate(sub.startAt)}</Row>}

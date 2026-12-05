@@ -38,3 +38,13 @@ export const EVENT_LABEL: Record<string, string> = {
   DEVICE_REPLACED: "Device replaced (RMA)",
   RENEWED: "Renewed",
 };
+
+/** GST on top of a base amount, rounded to the paisa the same way the backend does it. */
+export const gstOn = (basePaise: number, ratePercent: number) => Math.round((basePaise * ratePercent) / 100);
+
+/** "₹1,000 + 18% GST = ₹1,180" for one price row. Old prices (0% GST) read "₹1,000, no GST". */
+export function describePrice(p: { pricePerCameraPaise: number; gstRatePercent: number; grossPricePerCameraPaise: number }): string {
+  return p.gstRatePercent > 0
+    ? `${formatRupees(p.pricePerCameraPaise)} + ${p.gstRatePercent}% GST = ${formatRupees(p.grossPricePerCameraPaise)}`
+    : `${formatRupees(p.pricePerCameraPaise)}, no GST`;
+}
