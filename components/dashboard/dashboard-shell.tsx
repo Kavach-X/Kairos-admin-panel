@@ -203,7 +203,6 @@ function getPageTitle(pathname: string): string {
     "/dashboard/tickets": "Tickets",
     "/dashboard/subscriptions": "Subscriptions",
     "/dashboard/plans": "Plans",
-    "/dashboard/bank-details": "Bank Details",
     "/dashboard/account": "My Account",
   };
   return titles[pathname] || "Dashboard";

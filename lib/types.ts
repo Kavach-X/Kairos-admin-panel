@@ -239,6 +239,10 @@ export interface Device {
   soc_serial: string | null;
   storage_serial: string | null;
   activated_at: string | null;
+  /** Latest activation (factory reset, re-provisioning). activated_at is the first one. */
+  lastActivatedAt?: string | null;
+  /** The customer's own name for the device. */
+  displayName?: string | null;
   installation_address: string | null;
   installation_notes: string | null;
   claim_code?: string | null;
@@ -281,10 +285,6 @@ export interface DeviceCameraItem {
   ipAddress: string;
   port: number;
   rtspPath: string;
-  subStreamPath?: string | null;
-  resolution?: string;
-  fpsLimit?: number;
-  aiTasks: string[];
   status: "ACTIVE" | "OFFLINE" | "UNREACHABLE" | "DEGRADED" | string;
   lastHealthCheckAt?: string | null;
   createdAt: string;
@@ -353,14 +353,6 @@ export interface VendorItem {
       email: string;
       phoneNumber: string | null;
     } | null;
-    bankDetails?: Array<{
-      id: string;
-      bank_name: string;
-      account_no: string;
-      ifsc: string;
-      branch_name: string | null;
-      is_active: boolean;
-    }>;
     _count?: {
       acquiredCustomers: number;
       managedCustomers: number;
@@ -453,24 +445,6 @@ export interface TicketItem {
     name: string;
     email: string;
   } | null;
-}
-
-// ─── Bank Details ───────────────────────────────────────────
-export interface BankDetailItem {
-  id: string;
-  businessAccountId: string;
-  bank_name: string;
-  account_no: string;
-  ifsc: string;
-  branch_name: string | null;
-  is_active: boolean;
-  createdAt: string;
-  businessAccount?: {
-    id: string;
-    name: string;
-    accountType: AccountType;
-    status: AccountStatus;
-  };
 }
 
 // ─── Platform Users ─────────────────────────────────────────
@@ -728,8 +702,12 @@ export interface BillingFeature {
 
 export interface BillingPlanPrice {
   id: string;
-  /** Whole paise, without GST. */
+  /** BASE price in whole paise, without GST. Shown everywhere. */
   pricePerCameraPaise: number;
+  /** GST added on top, in percent (18 = 18%). 0 on prices created before GST was added. */
+  gstRatePercent: number;
+  /** What Razorpay charges per camera: base + GST. */
+  grossPricePerCameraPaise: number;
   billingPeriod: string;
   razorpayPlanId: string | null;
   isCurrent?: boolean;
@@ -764,7 +742,9 @@ export interface SubscriptionRow {
   startAt: string | null;
   note: string | null;
   createdAt: string;
-  planPrice: { id: string; pricePerCameraPaise: number; plan: { id: string; name: string } };
+  planPrice: { id: string; pricePerCameraPaise: number; gstRatePercent: number; grossPricePerCameraPaise: number; plan: { id: string; name: string } };
+  /** Who is billed and where, copied when the subscription was created. Empty on older subscriptions. */
+  billingSnapshot: BillingSnapshot | null;
   device: { device_id: string; modelCode: string };
   businessAccount: { id: string; name: string };
 }
@@ -799,5 +779,47 @@ export interface CameraChangeResult {
 export interface CreateSubscriptionResult {
   subscription: SubscriptionRow;
   paymentLink: string | null;
+  /** Base, GST and what is charged each month. */
+  subtotalPaise: number;
+  gstPaise: number;
+  totalPaise: number;
   monthlyAmountPaise: number;
+}
+
+export interface BillingSnapshot {
+  legalName: string;
+  stateCode: string;
+  stateName: string | null;
+  gstin: string | null;
+  customerType: "B2B" | "B2C";
+}
+
+/** Who we invoice. The state decides CGST+SGST or IGST. A GSTIN makes it a B2B sale. */
+export interface BillingDetails {
+  legalName: string;
+  stateCode: string;
+  stateName: string | null;
+  gstin: string | null;
+  customerType: "B2B" | "B2C";
+  addressLine: string | null;
+  city: string | null;
+  pincode: string | null;
+}
+
+export interface GstState {
+  code: string;
+  name: string;
+}
+
+/** What the customer app shows for a device: its tab, main button and badge. */
+export interface DeviceCustomerView {
+  deviceId: string;
+  name: string;
+  tab: "ACTIVE" | "INACTIVE" | "CLAIM";
+  /** false = never activated (needs setup) */
+  activated?: boolean;
+  canActivate?: boolean;
+  codeExpired?: boolean;
+  primaryAction: { type: string; label: string } | null;
+  badge?: { type: string; label: string; tone: string } | null;
 }

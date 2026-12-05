@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  CreditCard,
   FileText,
   User,
   Phone,
@@ -129,7 +128,6 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
 
   const profile = vendor.vendorProfile;
   const owner = vendor.owner;
-  const bank = vendor.bankDetails?.[0];
   const custodianDevices = vendor.custodianDevices || [];
   const installedDevices = vendor.installedDevices || [];
   const managedCustomers = vendor.managedCustomers || [];
@@ -226,7 +224,7 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
       </Card>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         <Card className="p-4 border-border/60 bg-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Shelf Stock (Custody)</span>
@@ -260,18 +258,6 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
           <p className="text-[10px] text-muted-foreground mt-0.5">Subscribed customers</p>
         </Card>
 
-        <Card className="p-4 border-border/60 bg-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Payout Bank Account</span>
-            <CreditCard className="h-4 w-4 text-primary" />
-          </div>
-          <div className="text-sm font-semibold text-foreground mt-2 truncate">
-            {bank?.bank_name || "Not Added"}
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5 font-mono">
-            {bank?.account_no ? `•••• ${bank.account_no.slice(-4)}` : "Awaiting details"}
-          </p>
-        </Card>
       </div>
 
       {/* Tabs */}
@@ -379,18 +365,6 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
                   <span className="font-mono text-foreground">{owner?.phoneNumber || "N/A"}</span>
                   {owner?.phoneNumberVerified && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
                 </div>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-border/40">
-                <span className="text-muted-foreground">Bank Name</span>
-                <span className="font-medium text-foreground">{bank?.bank_name || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-border/40">
-                <span className="text-muted-foreground">Account Number</span>
-                <span className="font-mono text-foreground">{bank?.account_no || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground">IFSC Code</span>
-                <span className="font-mono text-foreground">{bank?.ifsc || "N/A"}</span>
               </div>
             </div>
           </Card>

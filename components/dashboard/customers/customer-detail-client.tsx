@@ -283,14 +283,12 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
                   <th className={TH}>Camera</th>
                   <th className={TH}>Edge box</th>
                   <th className={TH}>Address</th>
-                  <th className={TH}>Stream</th>
-                  <th className={TH}>Detects</th>
                   <th className={TH}>Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
                 {cameras.length === 0 ? (
-                  <EmptyTableRow colSpan={6} icon={Video} title="No cameras yet" hint="Cameras appear once they are added on an edge box." />
+                  <EmptyTableRow colSpan={4} icon={Video} title="No cameras yet" hint="Cameras appear once they are added on an edge box." />
                 ) : (
                   cameras.map((cam) => (
                     <CameraRow key={cam.id} cam={cam} deviceId={cam.device.device_id} />
@@ -442,7 +440,6 @@ type CameraItem = NonNullable<CustomerDetail["devices"][number]["cameras"]>[numb
 /** One camera row; shared shape with the device page's camera table. */
 export function CameraRow({ cam, deviceId }: { cam: CameraItem; deviceId?: string }) {
   const active = cam.status === "ACTIVE";
-  const stream = [cam.resolution, cam.fpsLimit ? `${cam.fpsLimit} fps` : null].filter(Boolean).join(" · ");
   return (
     <tr>
       <td className="px-4 py-3">
@@ -458,20 +455,6 @@ export function CameraRow({ cam, deviceId }: { cam: CameraItem; deviceId?: strin
       )}
       <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" title={cam.rtspPath || undefined}>
         {cam.ipAddress ? `${cam.ipAddress}${cam.port ? `:${cam.port}` : ""}` : "—"}
-      </td>
-      <td className="px-4 py-3 text-muted-foreground">{stream || "—"}</td>
-      <td className="px-4 py-3">
-        {cam.aiTasks?.length ? (
-          <span className="flex flex-wrap gap-1">
-            {cam.aiTasks.map((task) => (
-              <span key={task} className="rounded bg-muted px-1.5 text-[10px] text-muted-foreground">
-                {task.toLowerCase()}
-              </span>
-            ))}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
       </td>
       <td className="px-4 py-3">
         <span className="flex items-center gap-1.5 text-foreground">
