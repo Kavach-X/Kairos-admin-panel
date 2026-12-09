@@ -20,6 +20,7 @@ import {
   ExternalLink,
   ShieldCheck,
   Package,
+  HandCoins,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -121,6 +122,14 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Vendors
+        </Link>
+
+        <Link
+          href={`/dashboard/finance/vendors/${vendor.id}`}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border/60 px-2.5 py-1.5 text-xs text-foreground hover:bg-muted/60 transition-colors"
+        >
+          <HandCoins className="h-3.5 w-3.5" />
+          Commission
         </Link>
       </div>
     );

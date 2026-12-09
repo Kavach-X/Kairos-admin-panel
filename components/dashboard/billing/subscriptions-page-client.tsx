@@ -1,18 +1,32 @@
 "use client";
 
 import * as React from "react";
-import { CreditCard, Plus } from "lucide-react";
+import { ArrowRight, CreditCard, Plus, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyTableRow, PageHeader, SearchBox, StatusTabs } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
+import { StatTile } from "@/components/dashboard/stat-tile";
+import { CardShell } from "@/components/dashboard/analytics/viz";
+import { useNow } from "@/components/dashboard/use-now";
 import { getSubscriptionsAction } from "@/lib/actions/billing.actions";
 import type { BillingPlan, SubscriptionRow, SubscriptionStatus } from "@/lib/types";
+import { BillingNav } from "./billing-nav";
+import { relativeDay, subscriptionStats } from "./billing-stats";
 import { STATUS_BADGE, formatDate, formatRupees } from "./billing-format";
 import { CreateSubscriptionModal } from "./create-subscription-modal";
 import { SubscriptionDetailDialog } from "./subscription-detail-dialog";
 
-type Tab = "ALL" | SubscriptionStatus;
+type Tab = "ALL" | "AT_RISK" | SubscriptionStatus;
+
+const STATUS_COLOR: Record<SubscriptionStatus, string> = {
+  ACTIVE: "var(--viz-dismissed)",
+  PENDING: "var(--viz-confirmed)",
+  GRACE: "var(--viz-pending)",
+  SUSPENDED: "var(--viz-false-alarm)",
+  CANCELLED: "var(--muted-foreground)",
+};
+const STATUS_ORDER: SubscriptionStatus[] = ["ACTIVE", "PENDING", "GRACE", "SUSPENDED", "CANCELLED"];
 
 export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: SubscriptionRow[]; plans: BillingPlan[] }) {
   const [rows, setRows] = React.useState(initialRows);
@@ -20,29 +34,35 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
   const [search, setSearch] = React.useState("");
   const [createOpen, setCreateOpen] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  const now = useNow();
 
   const refresh = React.useCallback(async () => {
     const res = await getSubscriptionsAction({ limit: 200 });
     if (res.success && res.data) setRows(res.data);
   }, []);
 
-  const count = (s: SubscriptionStatus) => rows.filter((r) => r.status === s).length;
+  const st = React.useMemo(() => subscriptionStats(rows), [rows]);
   const term = search.trim().toLowerCase();
   const visible = rows.filter(
     (r) =>
-      (tab === "ALL" || r.status === tab) &&
-      (!term ||
-        r.deviceId.toLowerCase().includes(term) ||
-        r.businessAccount.name.toLowerCase().includes(term) ||
-        r.planPrice.plan.name.toLowerCase().includes(term))
+      (tab === "ALL" || (tab === "AT_RISK" ? r.status === "GRACE" || r.status === "SUSPENDED" : r.status === tab)) &&
+      (!term || r.deviceId.toLowerCase().includes(term) || r.businessAccount.name.toLowerCase().includes(term) || r.planPrice.plan.name.toLowerCase().includes(term))
   );
-  const needsAttention = count("GRACE") + count("SUSPENDED");
+  const renewingSoon =
+    now === null
+      ? []
+      : rows
+          .filter((r) => r.status === "ACTIVE" && r.currentPeriodEnd && new Date(r.currentPeriodEnd).getTime() - now <= 7 * 86_400_000 && new Date(r.currentPeriodEnd).getTime() >= now - 86_400_000)
+          .sort((a, b) => new Date(a.currentPeriodEnd as string).getTime() - new Date(b.currentPeriodEnd as string).getTime())
+          .slice(0, 5);
+  const maxPlan = Math.max(1, ...st.byPlan.map((p) => p.mrrPaise));
 
   return (
     <div className="flex flex-col gap-4">
+      <BillingNav />
       <PageHeader
         title="Subscriptions"
-        subtitle={`${rows.length} total · ${count("ACTIVE")} active${needsAttention ? ` · ${needsAttention} with a payment problem` : ""} · monthly amount is what the customer is charged, including GST`}
+        subtitle="One subscription per device, billed monthly through Razorpay. Revenue below is the monthly price before GST."
         actions={
           <>
             <SearchBox value={search} onChange={setSearch} placeholder="Search device, customer, plan..." className="w-64" />
@@ -54,17 +74,106 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
         }
       />
 
+      {st.atRisk > 0 && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <div className="flex-1">
+            <p className="font-medium text-foreground">
+              {st.atRisk} subscription{st.atRisk === 1 ? " has" : "s have"} a payment problem ({formatRupees(st.atRiskGrossPaise)} a month with GST)
+            </p>
+            <p className="text-muted-foreground">{st.by.GRACE} still being retried by Razorpay, {st.by.SUSPENDED} suspended because the retries ran out.</p>
+          </div>
+          <Button size="xs" variant="outline" onClick={() => setTab("AT_RISK")} className="shrink-0 gap-1 font-normal">
+            Show them
+            <ArrowRight />
+          </Button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Active subscriptions" value={String(st.by.ACTIVE)} note={`${st.activeCameras} cameras paid for`} info="Subscriptions that are paid and running." />
+        <StatTile label="Monthly revenue" value={formatRupees(st.mrrPaise)} note={`${formatRupees(st.mrrGrossPaise)} with GST`} info="What active subscriptions bring in each month, before GST. Subscriptions with a payment problem are not counted." />
+        <StatTile label="Payment problems" value={String(st.atRisk)} note={st.atRisk ? `${formatRupees(st.atRiskGrossPaise)} a month at risk` : "none"} />
+        <StatTile label="Waiting or ending" value={`${st.by.PENDING} / ${st.ending}`} note="waiting for first payment / ending at cycle end" info="First number: customers who started a subscription but have not paid yet. Second: active subscriptions that will end when the paid month ends." />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <CardShell title="By status" subtitle={`${rows.length} subscriptions`}>
+          {rows.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No subscriptions yet.</p>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex h-3 overflow-hidden rounded-full bg-muted">
+                {STATUS_ORDER.map((s) => (
+                  <span key={s} style={{ width: `${(st.by[s] / rows.length) * 100}%`, background: STATUS_COLOR[s] }} />
+                ))}
+              </div>
+              {STATUS_ORDER.map((s) => (
+                <button key={s} type="button" onClick={() => setTab(s)} className="flex w-full items-center justify-between rounded px-1 py-0.5 text-xs hover:bg-muted/50">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <span className="inline-block size-2.5 rounded-[3px]" style={{ background: STATUS_COLOR[s] }} />
+                    {STATUS_BADGE[s].label}
+                  </span>
+                  <span className="tabular-nums text-foreground">{st.by[s]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </CardShell>
+
+        <CardShell title="Revenue by plan" subtitle="Monthly, before GST">
+          {st.byPlan.length === 0 ? (
+            <p className="text-xs text-muted-foreground">No active subscriptions yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {st.byPlan.map((p) => (
+                <li key={p.planId}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                    <span className="truncate font-medium text-foreground">{p.name}</span>
+                    <span className="shrink-0 tabular-nums text-foreground">{formatRupees(p.mrrPaise)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full" style={{ width: `${(p.mrrPaise / maxPlan) * 100}%`, background: "var(--viz-confirmed)" }} />
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    {p.subscriptions} subscription{p.subscriptions === 1 ? "" : "s"} · {p.cameras} cameras
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardShell>
+
+        <CardShell title="Renewing soon" subtitle="Active, in the next 7 days">
+          {renewingSoon.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{now === null ? "" : "Nothing renews in the next 7 days."}</p>
+          ) : (
+            <ul className="divide-y divide-border/40 text-xs">
+              {renewingSoon.map((r) => (
+                <li key={r.id}>
+                  <button type="button" onClick={() => setOpenId(r.id)} className="flex w-full items-center justify-between gap-2 py-2 text-left hover:text-foreground">
+                    <span className="truncate font-medium text-foreground">{r.businessAccount.name}</span>
+                    <span className="shrink-0 text-muted-foreground">
+                      {formatDate(r.currentPeriodEnd)} · {relativeDay(r.currentPeriodEnd, now)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardShell>
+      </div>
+
       <StatusTabs<Tab>
         label="Subscription status"
         active={tab}
         onChange={setTab}
         tabs={[
           { value: "ALL", label: "All", count: rows.length },
-          { value: "ACTIVE", label: "Active", count: count("ACTIVE") },
-          { value: "PENDING", label: "Waiting for payment", count: count("PENDING") },
-          { value: "GRACE", label: "Payment failed", count: count("GRACE") },
-          { value: "SUSPENDED", label: "Suspended", count: count("SUSPENDED") },
-          { value: "CANCELLED", label: "Cancelled", count: count("CANCELLED") },
+          { value: "ACTIVE", label: "Active", count: st.by.ACTIVE },
+          { value: "AT_RISK", label: "Payment problems", count: st.atRisk },
+          { value: "PENDING", label: "Waiting for payment", count: st.by.PENDING },
+          { value: "CANCELLED", label: "Cancelled", count: st.by.CANCELLED },
         ]}
       />
 
@@ -77,7 +186,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                 <th className={TH}>Device</th>
                 <th className={TH}>Plan</th>
                 <th className={`${TH} text-right`}>Cameras</th>
-                <th className={`${TH} text-right`}>Monthly (with GST)</th>
+                <th className={`${TH} text-right`}>Monthly</th>
                 <th className={TH}>Status</th>
                 <th className={TH}>Renews</th>
               </tr>
@@ -100,7 +209,10 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                       <td className="px-4 py-3 font-mono">{r.deviceId}</td>
                       <td className="px-4 py-3 text-muted-foreground">{r.planPrice.plan.name}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.cameraCount}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{formatRupees(r.cameraCount * r.planPrice.grossPricePerCameraPaise)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {formatRupees(r.cameraCount * r.planPrice.grossPricePerCameraPaise)}
+                        <span className="block text-[10px] text-muted-foreground">{formatRupees(r.cameraCount * r.planPrice.pricePerCameraPaise)} + GST</span>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
@@ -113,7 +225,10 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{waiting ? `Starts ${formatDate(r.startAt)}` : formatDate(r.currentPeriodEnd)}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {waiting ? `Starts ${formatDate(r.startAt)}` : formatDate(r.currentPeriodEnd)}
+                        {!waiting && r.status === "ACTIVE" && relativeDay(r.currentPeriodEnd, now) && <span className="block text-[10px] text-muted-foreground/70">{relativeDay(r.currentPeriodEnd, now)}</span>}
+                      </td>
                     </tr>
                   );
                 })
@@ -122,6 +237,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
           </table>
         </div>
       </div>
+      {rows.length >= 200 && <p className="text-[11px] text-muted-foreground">Showing the latest 200 subscriptions.</p>}
 
       <CreateSubscriptionModal open={createOpen} onOpenChange={setCreateOpen} plans={plans} onSuccess={refresh} />
       <SubscriptionDetailDialog subscriptionId={openId} onOpenChange={(open) => !open && setOpenId(null)} onChanged={refresh} />

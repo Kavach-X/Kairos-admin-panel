@@ -30,7 +30,7 @@ import {
   ChartColumn,
   CreditCard,
   Cpu,
-  Layers,
+  Landmark,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -54,10 +54,11 @@ const NAV_ITEMS = [
   },
   {
     group: "Billing",
-    items: [
-      { label: "Subscriptions", href: "/dashboard/subscriptions", icon: CreditCard },
-      { label: "Plans", href: "/dashboard/plans", icon: Layers },
-    ],
+    items: [{ label: "Subscriptions & plans", href: "/dashboard/subscriptions", icon: CreditCard }],
+  },
+  {
+    group: "Finance",
+    items: [{ label: "Finance", href: "/dashboard/finance", icon: Landmark }],
   },
   {
     group: "Operations",
@@ -162,7 +163,9 @@ function NavGroups({ pathname }: { pathname: string | null }) {
                       path === item.href ||
                       ((item.href === "/dashboard/team" || item.href === "/dashboard/users") &&
                         (path === "/dashboard/team" || path === "/dashboard/users")) ||
-                      (item.href === "/dashboard/device-models" && path.startsWith("/dashboard/devices/models"));
+                      (item.href === "/dashboard/device-models" && path.startsWith("/dashboard/devices/models")) ||
+                      (item.href === "/dashboard/finance" && path.startsWith("/dashboard/finance")) ||
+                      (item.href === "/dashboard/subscriptions" && path.startsWith("/dashboard/plans"));
                     const Icon = item.icon;
                     return (
                       <SidebarMenuItem key={item.href}>
