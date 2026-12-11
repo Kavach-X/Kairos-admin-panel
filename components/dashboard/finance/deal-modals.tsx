@@ -31,7 +31,7 @@ function useConfirmFlow(run: (confirm: boolean) => Promise<FinanceResult<unknown
       toast.success(doneMessage);
       onDone();
     } else {
-      const hint = res.errorCode === "TERMS_NOT_ACCEPTED" || res.errorCode === "TERMS_NOT_PUBLISHED" ? " The vendor accepts the terms in the vendor app after you publish them under Finance settings." : "";
+      const hint = res.errorCode === "TERMS_NOT_ACCEPTED" || res.errorCode === "TERMS_NOT_PUBLISHED" ? " Vendors accept the terms when they apply, and again in the vendor app whenever you publish a new version." : "";
       setError((res.error || "Could not save") + hint);
       setSummary(null);
     }
@@ -176,7 +176,7 @@ function DealForm({ vendorId, vendorName, hasRunning, termsNotAccepted, termsVer
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
               <span className="text-foreground">
-                This vendor has not accepted the commission terms (version {termsVersion}) yet, so the deal cannot be approved. They accept it in the vendor app; you can fill this in meanwhile.
+                This vendor has not accepted the commission terms (version {termsVersion}) yet, so the deal cannot be approved. They accept it in the vendor app (they are asked again whenever a new version is published); you can fill this in meanwhile.
               </span>
             </div>
           )}
