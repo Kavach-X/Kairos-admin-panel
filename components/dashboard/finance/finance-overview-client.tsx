@@ -109,7 +109,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
         <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise)} note={`${d.thisMonth.count} invoices`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise} prev={d.thisMonth.previousInvoicedPaise} />} info="Everything invoiced this calendar month (IST), with GST." />
         <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
         <StatTile label="Vendor commission earned" value={formatRupees(t.commission.accruedPaise)} note={`${compactRupees(t.commission.commissionPaise)} commission · ${compactRupees(t.commission.bonusPaise)} bonus`} info="All commission and bonus vendors have earned so far, before any tax deduction." />
-        <StatTile label="Payable to vendors" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction. Payouts are not available yet, so nothing has been paid.`} />
+        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Payouts.`} />
       </div>
 
       {/* Trends */}
@@ -244,7 +244,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
             ["1. Customer pays", "A monthly subscription payment is captured."],
             ["2. Invoice", "Our GST invoice is written, with CGST + SGST or IGST."],
             [`3. On hold for ${holdDays} days`, "If the customer was referred under a deal, commission and any bonus are recorded and held."],
-            ["4. Payable", "After the hold it becomes payable. Tax is worked out when you pay out."],
+            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out and the net amount becomes withdrawable. The vendor then asks to withdraw and you approve."],
           ].map(([title, text], i) => (
             <li key={title} className="flex gap-2">
               <div className="flex-1 rounded-md border border-border/50 p-3">

@@ -5,6 +5,7 @@ import { financeCall, financeHtml } from "@/lib/server/finance-call";
 import type {
   ApplyFrom,
   BackfillResult,
+  BankTransferDetails,
   DealInput,
   DealOverview,
   EntryRow,
@@ -13,13 +14,24 @@ import type {
   FinanceOverview,
   InvoiceRow,
   Paged,
+  PayoutAccountRow,
+  PayoutPreview,
+  PayoutStatementDetail,
+  PayoutStatementRow,
+  PayoutStatus,
   ReferralRow,
+  SettlementRun,
+  VendorBalance,
+  WithdrawalDetail,
+  WithdrawalRow,
+  WithdrawalStatus,
   ReferralStatus,
   SaleRow,
   TermsList,
   TermsVersionDetail,
   VendorFinanceRow,
   VendorFinanceSummary,
+  VendorTaxInfo,
 } from "@/lib/finance-types";
 
 /**
@@ -57,6 +69,12 @@ export async function updateFinanceSettingsAction(data: {
   invoiceSacCode?: string;
   invoiceNumberPrefix?: string;
   invoicingStartsAt?: string;
+  payoutMinimumPaise?: number;
+  tdsSection?: string;
+  tdsRateBps?: number;
+  tdsNoPanRateBps?: number;
+  tdsAnnualThresholdPaise?: number;
+  commissionGstRatePercent?: number;
 }) {
   const res = await financeCall<FinanceConfig>("/settings", json("PUT", data), "Failed to save the settings");
   if (res.success) revalidatePath("/dashboard/finance", "layout");
@@ -152,4 +170,88 @@ export async function runFinanceRetryAction() {
 }
 export async function runFinanceScanAction() {
   return financeCall<{ candidates: number; scanned: number; invoicesCreated: number; failed: number; skipped?: string }>("/scan", json("POST"), "Failed to run the scan");
+}
+
+// ─── Payouts: monthly settlement, then withdrawal ────────────
+
+const refresh = () => revalidatePath("/dashboard/finance", "layout");
+
+/** Settlement statements (the tax workings), newest first. */
+export async function getPayoutsAction(q: { status?: PayoutStatus; vendorId?: string; page?: number; limit?: number } = {}) {
+  return financeCall<Paged<PayoutStatementRow>>(`/payouts${qs(q)}`, undefined, "Failed to load the settlement statements");
+}
+export async function getPayoutAction(id: string) {
+  return financeCall<PayoutStatementDetail>(`/payouts/${encodeURIComponent(id)}`, undefined, "Failed to load the settlement statement");
+}
+/** What settling this vendor now would give. Nothing is saved. */
+export async function previewPayoutAction(vendorId: string, periodEnd?: string) {
+  return financeCall<PayoutPreview>(`${vendorPath(vendorId)}/payouts`, json("POST", { dryRun: true, ...(periodEnd ? { periodEnd } : {}) }), "Failed to work out the settlement");
+}
+/** "Settle now" for one vendor, before the monthly run. */
+export async function buildPayoutAction(vendorId: string, periodEnd?: string) {
+  const res = await financeCall<PayoutStatementDetail>(`${vendorPath(vendorId)}/payouts`, json("POST", periodEnd ? { periodEnd } : {}), "Failed to settle");
+  if (res.success) refresh();
+  return res;
+}
+export async function cancelPayoutAction(id: string) {
+  const res = await financeCall<PayoutStatementDetail>(`/payouts/${encodeURIComponent(id)}/cancel`, json("POST"), "Failed to cancel the statement");
+  if (res.success) refresh();
+  return res;
+}
+export async function recordVendorInvoiceAction(id: string, data: { number: string; date: string }) {
+  const res = await financeCall<PayoutStatementDetail>(`/payouts/${encodeURIComponent(id)}/vendor-invoice`, json("PATCH", data), "Failed to record the invoice");
+  if (res.success) refresh();
+  return res;
+}
+/** The monthly settlement by hand. A dry run (the default) only shows what it would do. */
+export async function runSettlementAction(dryRun: boolean) {
+  const res = await financeCall<SettlementRun>("/settlement/run", json("POST", { dryRun }), "Failed to run the settlement");
+  if (res.success && !dryRun) refresh();
+  return res;
+}
+export async function getVendorBalanceAction(vendorId: string) {
+  return financeCall<VendorBalance>(`${vendorPath(vendorId)}/balance`, undefined, "Failed to load the vendor's balance");
+}
+
+export async function getWithdrawalsAction(q: { status?: WithdrawalStatus; vendorId?: string; page?: number; limit?: number } = {}) {
+  return financeCall<Paged<WithdrawalRow>>(`/withdrawals${qs(q)}`, undefined, "Failed to load the withdrawals");
+}
+export async function getWithdrawalAction(id: string) {
+  return financeCall<WithdrawalDetail>(`/withdrawals/${encodeURIComponent(id)}`, undefined, "Failed to load the withdrawal");
+}
+async function withdrawalStep(id: string, step: "approve" | "reject" | "paid" | "failed", body: unknown, failMessage: string) {
+  const res = await financeCall<WithdrawalDetail>(`/withdrawals/${encodeURIComponent(id)}/${step}`, json("POST", body), failMessage);
+  if (res.success) refresh();
+  return res;
+}
+export async function approveWithdrawalAction(id: string) {
+  return withdrawalStep(id, "approve", undefined, "Failed to approve the withdrawal");
+}
+export async function rejectWithdrawalAction(id: string, reason: string) {
+  return withdrawalStep(id, "reject", { reason }, "Failed to reject the withdrawal");
+}
+export async function markWithdrawalPaidAction(id: string, data: { paymentReference: string; paidAt?: string }) {
+  return withdrawalStep(id, "paid", data, "Failed to record the payment");
+}
+export async function markWithdrawalFailedAction(id: string, reason: string) {
+  return withdrawalStep(id, "failed", { reason }, "Failed to record the failure");
+}
+/** The full bank details for making the transfer. The backend logs every call. */
+export async function getBankDetailsAction(withdrawalId: string) {
+  return financeCall<BankTransferDetails>(`/withdrawals/${encodeURIComponent(withdrawalId)}/bank-details`, undefined, "Failed to load the bank details");
+}
+export async function getVendorTaxAction(vendorId: string) {
+  return financeCall<VendorTaxInfo>(`${vendorPath(vendorId)}/tax`, undefined, "Failed to load the vendor's tax settings");
+}
+export async function saveVendorTaxAction(
+  vendorId: string,
+  data: { commissionInvoiceMode?: "VENDOR_UPLOADS" | "SELF_INVOICE"; certificate?: { number: string; rateBps: number; from: string; to: string } | null },
+) {
+  return financeCall<VendorTaxInfo>(`${vendorPath(vendorId)}/tax`, json("PUT", data), "Failed to save the tax settings");
+}
+export async function getVendorPayoutAccountsAction(vendorId: string) {
+  return financeCall<PayoutAccountRow[]>(`${vendorPath(vendorId)}/payout-accounts`, undefined, "Failed to load the bank accounts");
+}
+export async function verifyPayoutAccountAction(vendorId: string, accountId: string, data: { status: "VERIFIED" | "FAILED"; verifiedName?: string }) {
+  return financeCall<PayoutAccountRow>(`${vendorPath(vendorId)}/payout-accounts/${encodeURIComponent(accountId)}/verify`, json("PATCH", data), "Failed to save the bank account check");
 }

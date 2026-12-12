@@ -44,7 +44,7 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Vendors" value={String(vendors.length)} note={`${count("RUNNING")} with a running deal`} />
         <StatTile label="Total earned" value={formatRupees(total)} info="Commission and bonus earned by all vendors, before any tax deduction." />
-        <StatTile label="Payable now" value={formatRupees(payable)} info="Past the hold period. Payouts are not available yet." />
+        <StatTile label="Awaiting settlement" value={formatRupees(payable)} info="Past the hold period and not in a settlement statement yet, before tax. It is settled on the 1st of the month." />
         <StatTile label="Referrals converted" value={referred ? `${Math.round((converted / referred) * 100)}%` : "-"} note={`${converted} of ${referred}`} info="Referred customers who paid for a subscription in time." />
       </div>
 
@@ -70,7 +70,7 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
                 <th className={TH}>Deal</th>
                 <th className={`${TH} text-right`}>Earned</th>
                 <th className={`${TH} text-right`}>On hold</th>
-                <th className={`${TH} text-right`}>Payable</th>
+                <th className={`${TH} text-right`}>To settle</th>
                 <th className={TH}>Referrals</th>
                 <th className={`${TH} text-right`}>Sales</th>
                 <th className={TH} aria-label="Open" />

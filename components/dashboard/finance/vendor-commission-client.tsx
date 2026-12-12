@@ -24,6 +24,7 @@ import {
 } from "@/lib/actions/finance.actions";
 import type { DealOverview, DealView, EntryRow, Paged, ReferralRow, SaleChangeView, SaleRow, VendorFinanceSummary } from "@/lib/finance-types";
 import { DealModal, EndDealModal, ExistingSalesModal } from "./deal-modals";
+import { VendorPayoutPanel, type VendorPayoutInitial } from "./vendor-payout-panel";
 import { SectionCard, describeBonus, formatDate, formatDateTime, formatRupees, monthLabel, percentFromBps } from "./finance-ui";
 
 const MonthlyBars = dynamic(() => import("./finance-charts").then((m) => m.MonthlyBars), { ssr: false, loading: () => <Skeleton className="h-48 w-full" /> });
@@ -37,6 +38,7 @@ export interface VendorCommissionInitial {
   sales: Paged<SaleRow> | null;
   entries: Paged<EntryRow> | null;
   terms: { currentVersion: string | null; accepted: boolean; acceptedAt: string | null } | null;
+  payout: VendorPayoutInitial;
 }
 
 type Tab = "REFERRALS" | "SALES" | "LEDGER" | "HISTORY";
@@ -122,7 +124,7 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
           <p className="text-xs text-muted-foreground">
             {running ? `${percentFromBps(running.rateBps)} ${running.commissionType === "LIFETIME" ? "lifetime" : `for the first ${running.commissionMonths} months`} · ${describeBonus(running.bonus)}` : "Nothing new is earned until a deal is given. Sales already made keep earning under their own terms."}
           </p>
-          <p className="text-[11px] text-muted-foreground/80">Payouts are not available yet, so nothing here has been paid.</p>
+          <p className="text-[11px] text-muted-foreground/80">Amounts are before tax until they are settled. GST and TDS are worked out in the monthly settlement.</p>
         </div>
         <Button size="sm" onClick={() => setDealOpen(true)} className="h-8 shrink-0 gap-1.5 text-xs font-normal">
           <Plus className="size-3.5" />
@@ -132,11 +134,12 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
 
       {earn && summary && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Earned (before tax)" value={formatRupees(earn.totalEarnedPaise)} note={`${formatRupees(earn.commissionPaise)} commission · ${formatRupees(earn.bonusPaise)} bonus`} />
-            <StatTile label="On hold" value={formatRupees(earn.onHoldPaise)} note={earn.nextReleaseAt ? `next release ${formatDate(earn.nextReleaseAt)}` : undefined} info="Waiting out the hold period before it can be paid." />
-            <StatTile label="Payable" value={formatRupees(earn.payablePaise)} info="Past the hold period, before any tax deduction. TDS and GST are worked out when a payout is made. Payouts are not available yet." />
-            <StatTile label="Subscriptions sold" value={String(summary.sales.total)} info="Each subscription of a referred customer, counted at its first payment while a deal was running." />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <StatTile label="Earned (before tax)" value={formatRupees(earn.totalEarnedPaise)} note={`${formatRupees(earn.commissionPaise)} commission · ${formatRupees(earn.bonusPaise)} bonus · ${summary.sales.total} sale${summary.sales.total === 1 ? "" : "s"}`} />
+            <StatTile label="Pending" value={formatRupees(earn.onHoldPaise)} note={earn.nextReleaseAt ? `next release ${formatDate(earn.nextReleaseAt)}` : undefined} info="Earned, waiting out the hold period before it can be settled." />
+            <StatTile label="Awaiting settlement" value={formatRupees(earn.payablePaise)} note={summary.balance ? `settles ${formatDate(summary.balance.nextSettlementAt)}` : undefined} info="Past the hold period, before tax. On the 1st of the month it is settled: GST and TDS are worked out and the net amount becomes withdrawable." />
+            <StatTile label="Withdrawable" value={formatRupees(summary.balance?.withdrawablePaise ?? 0)} note={summary.balance?.beingPaidPaise ? `${formatRupees(summary.balance.beingPaidPaise)} in a withdrawal` : "After GST and TDS"} info="Settled and ready for the vendor to ask for. You approve and pay each withdrawal." />
+            <StatTile label="Paid out" value={formatRupees(summary.balance?.paidOutPaise ?? 0)} info="Received by the vendor, after GST and TDS." />
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
             <CardShell className="lg:col-span-2" title="Earnings by month" subtitle="By the month of the customer payment behind them" action={<Legend items={[{ label: "Commission", color: "var(--viz-dismissed)" }, { label: "Bonus", color: "var(--viz-false-alarm)" }]} />}>
@@ -242,6 +245,8 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
           </div>
         )}
       </SectionCard>
+
+      <VendorPayoutPanel vendorId={vendorId} initial={initial.payout} />
 
       <StatusTabs<Tab>
         label="Vendor commission data"
@@ -354,9 +359,17 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                             <CalendarClock className="size-3" />
                             On hold until {formatDate(e.payableAfter)}
                           </span>
+                        ) : e.state === "PAID" ? (
+                          <Badge variant="success" className="px-1.5 py-0 text-[10px]" title={e.statementNumber ?? undefined}>
+                            Paid
+                          </Badge>
+                        ) : e.state === "IN_PAYOUT" ? (
+                          <Badge variant="info" className="px-1.5 py-0 text-[10px]" title={e.statementNumber ?? undefined}>
+                            Settled {e.statementNumber ?? ""}
+                          </Badge>
                         ) : (
-                          <Badge variant="success" className="px-1.5 py-0 text-[10px]">
-                            Payable
+                          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                            Awaiting settlement
                           </Badge>
                         )}
                       </td>

@@ -14,7 +14,7 @@ import type { GstState } from "@/lib/types";
 import { ErrorBox, Field, SELECT_CLASS, SectionCard, TEXTAREA_CLASS, formatDate, inputDate, startOfIstDay } from "./finance-ui";
 import { TermsViewer } from "./terms-viewer";
 
-type Section = "company" | "numbering" | "terms" | "golive";
+type Section = "company" | "numbering" | "terms" | "payouts" | "golive";
 
 export function FinanceSettingsClient({ config: initialConfig, terms: initialTerms, states }: { config: FinanceConfig | null; terms: TermsList | null; states: GstState[] }) {
   const [config, setConfig] = React.useState(initialConfig);
@@ -31,6 +31,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
     { key: "company", title: "Company details", text: "Who the invoices come from", done: !!config.company?.gstin && !!config.company.addressLine },
     { key: "numbering", title: "Numbering and rules", text: "Prefix, SAC code, go-live date, hold and validity", done: !!config.invoiceSacCode && !!config.invoiceNumberPrefix && !!config.invoicingStartsAt },
     { key: "terms", title: "Commission terms", text: "The text vendors accept", done: !!terms?.current },
+    { key: "payouts", title: "Payouts and tax", text: "TDS, GST and minimum withdrawal. Needed before the first settlement", done: config.payoutReady, optional: true },
     { key: "golive", title: "Going live", text: "Referrals for existing customers", done: false, optional: true },
   ];
   const required = steps.filter((x) => !x.optional);
@@ -50,7 +51,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
             <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / required.length) * 100}%` }} />
           </div>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {steps.map((st, i) => {
             const active = section === st.key;
             return (
@@ -81,6 +82,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
       {section === "company" && <CompanyForm config={config} states={states} onSaved={setConfig} />}
       {section === "numbering" && <SettingsForm config={config} onSaved={setConfig} />}
       {section === "terms" && <TermsSection terms={terms} onPublished={(t) => setTerms(t)} />}
+      {section === "payouts" && <PayoutSettingsForm config={config} onSaved={setConfig} />}
       {section === "golive" && <GoLiveTools />}
     </div>
   );
@@ -209,6 +211,80 @@ function SettingsForm({ config, onSaved }: { config: FinanceConfig; onSaved: (c:
           <Button type="submit" size="sm" disabled={saving} className="h-8 gap-1.5 text-xs font-normal">
             {saving && <Loader2 className="size-3.5 animate-spin" />}
             Save settings
+          </Button>
+        </div>
+        <div className="sm:col-span-2">
+          <ErrorBox message={error} />
+        </div>
+      </form>
+    </SectionCard>
+  );
+}
+
+// ─── Payouts and tax ─────────────────────────────────────────
+
+const rupeesFromPaise = (paise: number | null) => (paise === null ? "" : String(paise / 100));
+const percentFromBpsText = (bps: number | null) => (bps === null ? "" : String(bps / 100));
+
+function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSaved: (c: FinanceConfig) => void }) {
+  const p = config.payout;
+  const [minimum, setMinimum] = React.useState(rupeesFromPaise(p.payoutMinimumPaise));
+  const [section, setSection] = React.useState(p.tdsSection ?? "");
+  const [rate, setRate] = React.useState(percentFromBpsText(p.tdsRateBps));
+  const [noPanRate, setNoPanRate] = React.useState(percentFromBpsText(p.tdsNoPanRateBps));
+  const [threshold, setThreshold] = React.useState(rupeesFromPaise(p.tdsAnnualThresholdPaise));
+  const [gst, setGst] = React.useState(p.commissionGstRatePercent === null ? "" : String(p.commissionGstRatePercent));
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSaving(true);
+    const body: Parameters<typeof updateFinanceSettingsAction>[0] = {};
+    if (minimum !== "") body.payoutMinimumPaise = Math.round(Number(minimum) * 100);
+    if (section.trim()) body.tdsSection = section.trim();
+    if (rate !== "") body.tdsRateBps = Math.round(Number(rate) * 100);
+    if (noPanRate !== "") body.tdsNoPanRateBps = Math.round(Number(noPanRate) * 100);
+    if (threshold !== "") body.tdsAnnualThresholdPaise = Math.round(Number(threshold) * 100);
+    if (gst !== "") body.commissionGstRatePercent = Math.round(Number(gst));
+    const res = await updateFinanceSettingsAction(body);
+    setSaving(false);
+    if (res.success && res.data) {
+      onSaved(res.data);
+      toast.success("Payout settings saved");
+    } else setError(res.error || "Could not save");
+  };
+
+  return (
+    <SectionCard title="Payouts and tax" subtitle="Used when commission is settled each month. Each statement keeps the values it was made with, so changing them later never changes an old statement.">
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-foreground sm:col-span-2">
+          Nothing here is assumed. Ask your CA for the TDS section, rates and yearly limit, and for the GST rate on vendor commission, then enter them. The monthly settlement does not run until the first five are set.
+          {!config.payoutReady && config.payoutMissing.length > 0 && <span className="mt-1 block text-muted-foreground">Still missing: {config.payoutMissing.join(" · ")}</span>}
+        </div>
+        <Field label="Minimum withdrawal (₹)" hint="The smallest amount a vendor can ask to take out. Settlements happen whatever the amount, because tax cannot wait.">
+          <Input type="number" min={0} step="1" value={minimum} onChange={(e) => setMinimum(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="TDS section" hint="Write it the way your CA does, for example 393(1). Printed on the statement.">
+          <Input value={section} onChange={(e) => setSection(e.target.value.toUpperCase())} className="font-mono text-xs" maxLength={20} />
+        </Field>
+        <Field label="TDS rate (%)" hint="The standard rate on commission.">
+          <Input type="number" min={0} max={100} step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="TDS rate when the PAN is not valid (%)" hint="The higher rate the law requires without a valid PAN.">
+          <Input type="number" min={0} max={100} step="0.01" value={noPanRate} onChange={(e) => setNoPanRate(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="TDS yearly limit (₹)" hint="No TDS while a vendor's total for the financial year is at or under this. The statement that takes them over it deducts on the whole year so far.">
+          <Input type="number" min={0} step="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="GST on vendor commission (%)" hint="Only for vendors with a GSTIN. Added on top of the commission. 0 to 28.">
+          <Input type="number" min={0} max={28} step="1" value={gst} onChange={(e) => setGst(e.target.value)} className="text-xs" />
+        </Field>
+        <div className="flex items-end justify-end gap-2 sm:col-span-2">
+          <Button type="submit" size="sm" disabled={saving} className="h-8 gap-1.5 text-xs font-normal">
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
+            Save payout settings
           </Button>
         </div>
         <div className="sm:col-span-2">

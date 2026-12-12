@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HandCoins, Landmark, Receipt, SlidersHorizontal } from "lucide-react";
+import { Banknote, HandCoins, Landmark, Receipt, SlidersHorizontal } from "lucide-react";
 
 const TABS = [
   { href: "/dashboard/finance", label: "Overview", icon: Landmark, match: (p: string) => p === "/dashboard/finance" },
   { href: "/dashboard/finance/invoices", label: "Invoices", icon: Receipt, match: (p: string) => p.startsWith("/dashboard/finance/invoices") },
   { href: "/dashboard/finance/vendors", label: "Vendors & commission", icon: HandCoins, match: (p: string) => p.startsWith("/dashboard/finance/vendors") },
+  { href: "/dashboard/finance/payouts", label: "Payouts", icon: Banknote, match: (p: string) => p.startsWith("/dashboard/finance/payouts") },
   { href: "/dashboard/finance/settings", label: "Settings", icon: SlidersHorizontal, match: (p: string) => p.startsWith("/dashboard/finance/settings") },
 ];
 

@@ -77,3 +77,38 @@ export function dealLine(d: { rateBps: number | null; commissionType: "LIFETIME"
   if (!d.bonus || !d.bonus.value) return base;
   return `${base} · ${d.bonus.type === "FLAT" ? formatRupees(d.bonus.value) : percentFromBps(d.bonus.value)} bonus`;
 }
+
+/** How a settlement statement's status reads and looks. */
+export const PAYOUT_STATUS = {
+  SETTLED: { label: "Settled", variant: "info" },
+  PAID: { label: "Paid", variant: "success" },
+  CANCELLED: { label: "Cancelled", variant: "secondary" },
+} as const;
+
+/** How a withdrawal's status reads and looks. */
+export const WITHDRAWAL_STATUS = {
+  REQUESTED: { label: "Needs approval", variant: "warning" },
+  APPROVED: { label: "Ready to pay", variant: "info" },
+  PAID: { label: "Paid", variant: "success" },
+  FAILED: { label: "Bank rejected", variant: "destructive" },
+  REJECTED: { label: "Rejected", variant: "secondary" },
+  CANCELLED: { label: "Taken back", variant: "secondary" },
+} as const;
+
+/** Why a TDS amount is what it is, in plain words. */
+export const TDS_BASIS_TEXT = {
+  STANDARD: "Standard rate",
+  BELOW_THRESHOLD: "No TDS: the vendor's total for the year is still under the yearly limit",
+  LOWER_CERTIFICATE: "Lower rate from the vendor's lower-deduction certificate",
+  NO_PAN: "Higher rate: no valid PAN",
+} as const;
+
+/** Why the vendor's Withdraw button is off, in plain words. */
+export const BLOCKED_TEXT: Record<string, string> = {
+  WITHDRAWAL_IN_PROGRESS: "A withdrawal is already open",
+  NOTHING_WITHDRAWABLE: "Nothing is withdrawable yet",
+  MINIMUM_NOT_SET: "The minimum withdrawal is not set in Finance settings",
+  BELOW_MINIMUM: "Under the minimum withdrawal",
+  NO_BANK_ACCOUNT: "No bank account added",
+  BANK_ACCOUNT_NOT_CHECKED: "Bank account not checked yet",
+};
