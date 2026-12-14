@@ -14,6 +14,7 @@ import type {
   FinanceOverview,
   InvoiceRow,
   Paged,
+  PaymentMode,
   PayoutAccountRow,
   PayoutPreview,
   PayoutStatementDetail,
@@ -75,6 +76,7 @@ export async function updateFinanceSettingsAction(data: {
   tdsNoPanRateBps?: number;
   tdsAnnualThresholdPaise?: number;
   commissionGstRatePercent?: number;
+  commissionSacCode?: string;
 }) {
   const res = await financeCall<FinanceConfig>("/settings", json("PUT", data), "Failed to save the settings");
   if (res.success) revalidatePath("/dashboard/finance", "layout");
@@ -198,10 +200,9 @@ export async function cancelPayoutAction(id: string) {
   if (res.success) refresh();
   return res;
 }
-export async function recordVendorInvoiceAction(id: string, data: { number: string; date: string }) {
-  const res = await financeCall<PayoutStatementDetail>(`/payouts/${encodeURIComponent(id)}/vendor-invoice`, json("PATCH", data), "Failed to record the invoice");
-  if (res.success) refresh();
-  return res;
+/** The vendor's commission tax invoice (or commission statement) as a printable page. */
+export async function getPayoutDocumentHtmlAction(statementId: string) {
+  return financeHtml(`/payouts/${encodeURIComponent(statementId)}/document?format=html`, "Failed to load the document");
 }
 /** The monthly settlement by hand. A dry run (the default) only shows what it would do. */
 export async function runSettlementAction(dryRun: boolean) {
@@ -230,7 +231,7 @@ export async function approveWithdrawalAction(id: string) {
 export async function rejectWithdrawalAction(id: string, reason: string) {
   return withdrawalStep(id, "reject", { reason }, "Failed to reject the withdrawal");
 }
-export async function markWithdrawalPaidAction(id: string, data: { paymentReference: string; paidAt?: string }) {
+export async function markWithdrawalPaidAction(id: string, data: { paymentReference: string; paymentMode: PaymentMode; paidAt?: string }) {
   return withdrawalStep(id, "paid", data, "Failed to record the payment");
 }
 export async function markWithdrawalFailedAction(id: string, reason: string) {
@@ -245,7 +246,7 @@ export async function getVendorTaxAction(vendorId: string) {
 }
 export async function saveVendorTaxAction(
   vendorId: string,
-  data: { commissionInvoiceMode?: "VENDOR_UPLOADS" | "SELF_INVOICE"; certificate?: { number: string; rateBps: number; from: string; to: string } | null },
+  data: { certificate?: { number: string; rateBps: number; from: string; to: string } | null },
 ) {
   return financeCall<VendorTaxInfo>(`${vendorPath(vendorId)}/tax`, json("PUT", data), "Failed to save the tax settings");
 }

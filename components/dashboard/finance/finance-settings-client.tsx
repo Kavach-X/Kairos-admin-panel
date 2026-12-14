@@ -234,6 +234,7 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
   const [noPanRate, setNoPanRate] = React.useState(percentFromBpsText(p.tdsNoPanRateBps));
   const [threshold, setThreshold] = React.useState(rupeesFromPaise(p.tdsAnnualThresholdPaise));
   const [gst, setGst] = React.useState(p.commissionGstRatePercent === null ? "" : String(p.commissionGstRatePercent));
+  const [commissionSac, setCommissionSac] = React.useState(p.commissionSacCode ?? "");
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -248,6 +249,7 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
     if (noPanRate !== "") body.tdsNoPanRateBps = Math.round(Number(noPanRate) * 100);
     if (threshold !== "") body.tdsAnnualThresholdPaise = Math.round(Number(threshold) * 100);
     if (gst !== "") body.commissionGstRatePercent = Math.round(Number(gst));
+    if (commissionSac.trim()) body.commissionSacCode = commissionSac.trim();
     const res = await updateFinanceSettingsAction(body);
     setSaving(false);
     if (res.success && res.data) {
@@ -260,7 +262,7 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
     <SectionCard title="Payouts and tax" subtitle="Used when commission is settled each month. Each statement keeps the values it was made with, so changing them later never changes an old statement.">
       <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-foreground sm:col-span-2">
-          Nothing here is assumed. Ask your CA for the TDS section, rates and yearly limit, and for the GST rate on vendor commission, then enter them. The monthly settlement does not run until the first five are set.
+          Nothing here is assumed. Ask your CA for the TDS section, rates and yearly limit, for the GST rate inside vendor commission, and for the SAC code of the commission invoice, then enter them. The monthly settlement does not run until the first five are set.
           {!config.payoutReady && config.payoutMissing.length > 0 && <span className="mt-1 block text-muted-foreground">Still missing: {config.payoutMissing.join(" · ")}</span>}
         </div>
         <Field label="Minimum withdrawal (₹)" hint="The smallest amount a vendor can ask to take out. Settlements happen whatever the amount, because tax cannot wait.">
@@ -278,8 +280,11 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
         <Field label="TDS yearly limit (₹)" hint="No TDS while a vendor's total for the financial year is at or under this. The statement that takes them over it deducts on the whole year so far.">
           <Input type="number" min={0} step="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} className="text-xs" />
         </Field>
-        <Field label="GST on vendor commission (%)" hint="Only for vendors with a GSTIN. Added on top of the commission. 0 to 28.">
+        <Field label="GST inside vendor commission (%)" hint="The commission is all-in. For a vendor with a GSTIN this share of it is GST: 18% means the amount is split as amount / 1.18 plus GST. 0 to 28.">
           <Input type="number" min={0} max={28} step="1" value={gst} onChange={(e) => setGst(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="SAC code for commission invoices" hint="The service code printed on the tax invoices we prepare for GST-registered vendors, 4 to 8 digits. Ask your CA. Needed before such a vendor can be settled.">
+          <Input value={commissionSac} onChange={(e) => setCommissionSac(e.target.value.replace(/\D/g, ""))} className="font-mono text-xs" maxLength={8} />
         </Field>
         <div className="flex items-end justify-end gap-2 sm:col-span-2">
           <Button type="submit" size="sm" disabled={saving} className="h-8 gap-1.5 text-xs font-normal">

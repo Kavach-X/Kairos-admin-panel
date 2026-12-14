@@ -34,6 +34,7 @@ export interface PayoutSettings {
   tdsNoPanRateBps: number | null;
   tdsAnnualThresholdPaise: number | null;
   commissionGstRatePercent: number | null;
+  commissionSacCode: string | null;
 }
 
 export interface FinanceOverview {
@@ -243,6 +244,7 @@ export interface VendorFinanceRow {
 
 /** A settlement statement: the tax workings for one month. */
 export type PayoutStatus = "SETTLED" | "PAID" | "CANCELLED";
+export type PaymentMode = "IMPS" | "NEFT" | "RTGS" | "UPI" | "CHEQUE" | "OTHER";
 export type WithdrawalStatus = "REQUESTED" | "APPROVED" | "PAID" | "FAILED" | "REJECTED" | "CANCELLED";
 export type TdsBasis = "STANDARD" | "BELOW_THRESHOLD" | "LOWER_CERTIFICATE" | "NO_PAN";
 export type AccountVerification = "PENDING_VERIFICATION" | "VERIFIED" | "FAILED";
@@ -271,9 +273,14 @@ export interface PayoutStatementRow {
   periodEnd: string;
   status: PayoutStatus;
   entryCount: number;
+  /** Commission and bonus, all-in: for a GST-registered vendor the GST is inside it. */
   grossPaise: number;
+  /** The amount without GST. TDS and its yearly limit are on this. */
+  taxablePaise: number;
+  /** The GST inside the gross (0 if the vendor is not GST-registered). */
   gstPaise: number;
   tdsPaise: number;
+  /** gross - TDS: what becomes withdrawable. */
   netPaise: number;
   vendorPan: string;
   vendorGstin: string | null;
@@ -281,10 +288,11 @@ export interface PayoutStatementRow {
   tdsSection: string | null;
   tdsRateBps: number;
   tdsBasis: TdsBasis;
-  vendorInvoiceNumber: string | null;
-  vendorInvoiceDate: string | null;
-  /** A GST-registered vendor's GST is paid only against their own invoice. */
-  vendorInvoiceNeeded: boolean;
+  /** The commission tax invoice we generated for a GST-registered vendor, in the vendor's own series. Null for an unregistered vendor. */
+  invoiceNumber: string | null;
+  invoiceDate: string | null;
+  /** A GST tax invoice for a registered vendor, or a plain commission statement for one who is not. */
+  documentType: "TAX_INVOICE" | "COMMISSION_STATEMENT";
   withdrawalId: string | null;
   withdrawalNumber: string | null;
   withdrawalStatus: WithdrawalStatus | null;
@@ -309,6 +317,8 @@ export interface WithdrawalRow {
   approvedAt: string | null;
   paidAt: string | null;
   paymentReference: string | null;
+  /** How it was paid from the bank. Set together with the reference. */
+  paymentMode: PaymentMode | null;
   closedAt: string | null;
   closeReason: string | null;
 }
@@ -319,11 +329,11 @@ export interface WithdrawalDetail extends WithdrawalRow {
     statementNumber: string;
     periodEnd: string;
     grossPaise: number;
+    taxablePaise: number;
     gstPaise: number;
     tdsPaise: number;
     netPaise: number;
-    vendorInvoiceNumber: string | null;
-    vendorInvoiceNeeded: boolean;
+    invoiceNumber: string | null;
   }>;
 }
 
@@ -332,6 +342,7 @@ export interface PayoutPreview {
   periodEnd: string;
   entryCount: number;
   grossPaise: number;
+  taxablePaise: number;
   gstPaise: number;
   tdsPaise: number;
   netPaise: number;
@@ -375,7 +386,6 @@ export interface VendorTaxInfo {
   vendorAccountId: string;
   pan: string;
   gstin: string | null;
-  commissionInvoiceMode: "VENDOR_UPLOADS" | "SELF_INVOICE";
   certificate: { number: string | null; rateBps: number; from: string | null; to: string | null } | null;
   /** PAN and GSTIN cannot be changed once a statement exists. */
   taxIdentityLocked: boolean;

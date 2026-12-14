@@ -144,8 +144,8 @@ export function PayoutsClient({ withdrawals, statements, loadFailed }: { withdra
                 <tr>
                   <th className={TH}>Statement</th>
                   <th className={TH}>Vendor</th>
-                  <th className={`${TH} text-right`}>Commission</th>
-                  <th className={`${TH} text-right`}>GST</th>
+                  <th className={`${TH} text-right`}>Commission (all-in)</th>
+                  <th className={`${TH} text-right`}>GST inside</th>
                   <th className={`${TH} text-right`}>TDS</th>
                   <th className={`${TH} text-right`}>Net</th>
                   <th className={TH}>Status</th>
@@ -166,18 +166,18 @@ export function PayoutsClient({ withdrawals, statements, loadFailed }: { withdra
                           </Link>
                           <p className="mt-0.5 text-[11px] text-muted-foreground">
                             Up to {formatDate(x.periodEnd)} · {x.entryCount} entr{x.entryCount === 1 ? "y" : "ies"}
+                            {x.invoiceNumber ? ` · invoice ${x.invoiceNumber}` : ""}
                           </p>
                         </td>
                         <td className="px-4 py-3 font-medium text-foreground">{x.vendorName}</td>
                         <td className="px-4 py-3 text-right tabular-nums">{formatRupees(x.grossPaise)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{x.gstPaise ? `+${formatRupees(x.gstPaise)}` : "-"}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{x.gstPaise ? formatRupees(x.gstPaise) : "-"}</td>
                         <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{x.tdsPaise ? `-${formatRupees(x.tdsPaise)}` : "-"}</td>
                         <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">{formatRupees(x.netPaise)}</td>
                         <td className="px-4 py-3">
                           <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
                             {badge.label}
                           </Badge>
-                          {x.vendorInvoiceNeeded && <p className="mt-0.5 text-[11px] text-amber-600">Vendor invoice needed</p>}
                           {x.withdrawalNumber && x.status === "SETTLED" && <p className="mt-0.5 text-[11px] text-muted-foreground">In {x.withdrawalNumber}</p>}
                         </td>
                         <td className="px-3 py-3 text-right">
@@ -236,7 +236,7 @@ function SettleButton() {
         description={
           plan ? (
             <span>
-              This settles everything released up to {formatDate(plan.periodEnd)} for {plan.settled.length} vendor{plan.settled.length === 1 ? "" : "s"}: {formatRupees(gross)} of commission and bonus, with {formatRupees(tds)} TDS deducted. The net amounts (plus GST for GST-registered vendors) become withdrawable. It runs by itself on the 1st, so only do this if you need it early.
+              This settles everything released up to {formatDate(plan.periodEnd)} for {plan.settled.length} vendor{plan.settled.length === 1 ? "" : "s"}: {formatRupees(gross)} of commission and bonus, with {formatRupees(tds)} TDS deducted. The net amounts become withdrawable, and a tax invoice is prepared for each GST-registered vendor. It runs by itself on the 1st, so only do this if you need it early.
               {plan.skipped.length > 0 && ` ${plan.skipped.length} vendor${plan.skipped.length === 1 ? " is" : "s are"} skipped (not active and verified).`}
             </span>
           ) : (

@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { buildPayoutAction, previewPayoutAction, saveVendorTaxAction, verifyPayoutAccountAction } from "@/lib/actions/finance.actions";
 import type { PayoutAccountRow, PayoutPreview, PayoutStatementRow, VendorBalance, VendorTaxInfo, WithdrawalRow } from "@/lib/finance-types";
-import { BLOCKED_TEXT, ErrorBox, Field, PAYOUT_STATUS, SELECT_CLASS, SectionCard, TDS_BASIS_TEXT, WITHDRAWAL_STATUS, formatDate, formatRupees, inputDate, percentFromBps, startOfIstDay } from "./finance-ui";
+import { BLOCKED_TEXT, ErrorBox, Field, PAYOUT_STATUS, SectionCard, TDS_BASIS_TEXT, WITHDRAWAL_STATUS, formatDate, formatRupees, inputDate, percentFromBps, startOfIstDay } from "./finance-ui";
 
 export interface VendorPayoutInitial {
   accounts: PayoutAccountRow[] | null;
@@ -176,7 +176,6 @@ export function VendorPayoutPanel({ vendorId, initial }: { vendorId: string; ini
 
 function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxInfo | null; onSaved: (t: VendorTaxInfo) => void }) {
   const cert = tax?.certificate ?? null;
-  const [mode, setMode] = React.useState<"VENDOR_UPLOADS" | "SELF_INVOICE">(tax?.commissionInvoiceMode ?? "VENDOR_UPLOADS");
   const [number, setNumber] = React.useState(cert?.number ?? "");
   const [rate, setRate] = React.useState(cert ? String(cert.rateBps / 100) : "");
   const [from, setFrom] = React.useState(inputDate(cert?.from));
@@ -195,7 +194,6 @@ function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxIn
       return;
     }
     const res = await saveVendorTaxAction(vendorId, {
-      commissionInvoiceMode: mode,
       certificate: removeCertificate ? null : hasCert ? { number: number.trim(), rateBps: Math.round(Number(rate) * 100), from: startOfIstDay(from), to: startOfIstDay(to) } : undefined,
     });
     setBusy(false);
@@ -221,14 +219,7 @@ function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxIn
         <dd className="font-mono text-foreground">{tax.gstin ?? "Not registered"}</dd>
       </dl>
       {tax.taxIdentityLocked && <p className="text-[11px] text-muted-foreground">PAN and GSTIN are locked because a settlement statement exists.</p>}
-      {tax.gstin && (
-        <Field label="How the vendor invoices their commission" hint="Only for GST-registered vendors. Recorded for the invoice step; nothing acts on it yet.">
-          <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} className={SELECT_CLASS}>
-            <option value="VENDOR_UPLOADS">The vendor sends their own invoice</option>
-            <option value="SELF_INVOICE">We issue it for them (agree with your CA first)</option>
-          </select>
-        </Field>
-      )}
+      {tax.gstin && <p className="text-[11px] text-muted-foreground">GST-registered: we prepare their commission tax invoice for them at each settlement. They download it from their app.</p>}
       <details className="rounded-md border border-border/60 p-2.5 text-xs" open={!!cert}>
         <summary className="cursor-pointer font-medium text-foreground">Lower-deduction certificate{cert ? ` · ${percentFromBps(cert.rateBps)}` : ""}</summary>
         <div className="mt-2 grid gap-2">
@@ -379,16 +370,19 @@ function PrepareDialog({ vendorId, onClose }: { vendorId: string; onClose: () =>
               <table className="w-full">
                 <tbody>
                   <tr>
-                    <td className="py-1 text-muted-foreground">Commission and bonus ({preview.entryCount} entr{preview.entryCount === 1 ? "y" : "ies"})</td>
+                    <td className="py-1 text-muted-foreground">Commission and bonus, all-in ({preview.entryCount} entr{preview.entryCount === 1 ? "y" : "ies"})</td>
                     <td className="py-1 text-right tabular-nums">{formatRupees(preview.grossPaise)}</td>
                   </tr>
                   <tr>
-                    <td className="py-1 text-muted-foreground">GST on commission{preview.vendorGstin ? "" : " (not registered)"}</td>
-                    <td className="py-1 text-right tabular-nums">{preview.gstPaise ? `+ ${formatRupees(preview.gstPaise)}` : "-"}</td>
+                    <td className="py-1 text-muted-foreground">
+                      of which GST{preview.vendorGstin ? "" : " (not registered)"}
+                      {preview.gstPaise > 0 && <span className="block text-[11px]">{formatRupees(preview.taxablePaise)} without GST</span>}
+                    </td>
+                    <td className="py-1 text-right tabular-nums">{preview.gstPaise ? formatRupees(preview.gstPaise) : "-"}</td>
                   </tr>
                   <tr>
                     <td className="py-1 text-muted-foreground">
-                      TDS{preview.tdsRateBps ? ` ${percentFromBps(preview.tdsRateBps)}` : ""}
+                      TDS{preview.tdsRateBps ? ` ${percentFromBps(preview.tdsRateBps)}` : ""} (on the amount without GST)
                       <span className="block text-[11px]">{TDS_BASIS_TEXT[preview.tdsBasis]}</span>
                     </td>
                     <td className="py-1 text-right tabular-nums">{preview.tdsPaise ? `- ${formatRupees(preview.tdsPaise)}` : "-"}</td>

@@ -18,15 +18,16 @@ import {
   markWithdrawalPaidAction,
   rejectWithdrawalAction,
 } from "@/lib/actions/finance.actions";
-import type { BankTransferDetails, WithdrawalDetail } from "@/lib/finance-types";
-import { ErrorBox, Field, SectionCard, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees } from "./finance-ui";
+import type { BankTransferDetails, PaymentMode, WithdrawalDetail } from "@/lib/finance-types";
+import { ErrorBox, Field, SELECT_CLASS, SectionCard, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees } from "./finance-ui";
 
 const ERROR_HINT: Record<string, string> = {
   PAYOUT_ACCOUNT_REQUIRED: " Open the vendor's page and check the bank account under Payouts.",
   TERMS_NOT_ACCEPTED: " The vendor must accept the current commission terms first.",
   VENDOR_NOT_ELIGIBLE: " The vendor must be active and verified.",
-  VENDOR_INVOICE_REQUIRED: " Open each settlement statement below that needs it and record the vendor's invoice.",
 };
+
+const MODE_LABEL: Record<PaymentMode, string> = { IMPS: "IMPS", NEFT: "NEFT", RTGS: "RTGS", UPI: "UPI", CHEQUE: "Cheque", OTHER: "Other" };
 
 /** One withdrawal: what the vendor asked for, the steps to pay it, and the settlement statements it covers. */
 export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail }) {
@@ -42,7 +43,6 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
   const gross = w.statements.reduce((a, x) => a + x.grossPaise, 0);
   const gst = w.statements.reduce((a, x) => a + x.gstPaise, 0);
   const tds = w.statements.reduce((a, x) => a + x.tdsPaise, 0);
-  const invoicesNeeded = w.statements.filter((x) => x.vendorInvoiceNeeded);
 
   const run = async (key: string, fn: () => Promise<{ success: boolean; data?: WithdrawalDetail; error?: string; errorCode?: string }>, done: string) => {
     setBusy(key);
@@ -121,11 +121,6 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
       </div>
       <ErrorBox message={error} />
 
-      {w.status === "REQUESTED" && invoicesNeeded.length > 0 && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-foreground">
-          <span className="font-medium">Before you can approve:</span> record the vendor&apos;s own invoice for {invoicesNeeded.map((x) => x.statementNumber).join(", ")}. GST is paid only against their invoice.
-        </div>
-      )}
       {w.status === "APPROVED" && (
         <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-foreground">
           <span className="font-medium">Next:</span> pay {formatRupees(w.netPaise)} to the vendor from your bank, then choose <span className="font-medium">Mark as paid</span> and enter the bank reference (UTR).
@@ -138,10 +133,10 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Commission and bonus" value={formatRupees(gross)} note="Before tax" />
-        <StatTile label="GST on commission" value={gst ? `+${formatRupees(gst)}` : "-"} note={gst ? "Paid on top" : "Vendor is not GST-registered"} />
+        <StatTile label="Commission and bonus" value={formatRupees(gross)} note="All-in, before TDS" info="The agreed commission and bonus. For a GST-registered vendor their GST is inside this amount." />
+        <StatTile label="Of which GST" value={gst ? formatRupees(gst) : "-"} note={gst ? "Inside the amount" : "Vendor is not GST-registered"} />
         <StatTile label="TDS deducted" value={tds ? `-${formatRupees(tds)}` : "-"} note="Already deducted at settlement" />
-        <StatTile label="To pay" value={formatRupees(w.netPaise)} note="Commission + GST - TDS" />
+        <StatTile label="To pay" value={formatRupees(w.netPaise)} note="Commission - TDS" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -185,7 +180,8 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
               <>
                 <dt className="text-muted-foreground">Paid</dt>
                 <dd className="text-foreground">
-                  {formatDateTime(w.paidAt)} · bank reference <span className="font-mono">{w.paymentReference}</span>
+                  {formatDateTime(w.paidAt)}
+                  {w.paymentMode ? ` · ${MODE_LABEL[w.paymentMode]}` : ""} · bank reference <span className="font-mono">{w.paymentReference}</span>
                 </dd>
               </>
             )}
@@ -202,7 +198,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
       <div className={`${SURFACE} overflow-hidden`}>
         <div className="border-b border-border/40 px-4 py-3">
           <h2 className="text-sm font-semibold text-foreground">Settlement statements paid by this withdrawal</h2>
-          <p className="text-xs text-muted-foreground">Each month&apos;s tax workings. Open one to see its entries or to record the vendor&apos;s invoice.</p>
+          <p className="text-xs text-muted-foreground">Each month&apos;s tax workings. Open one to see its entries and the document the vendor downloads.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -213,7 +209,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
                 <th className={`${TH} text-right`}>GST</th>
                 <th className={`${TH} text-right`}>TDS</th>
                 <th className={`${TH} text-right`}>Net</th>
-                <th className={TH}>Vendor invoice</th>
+                <th className={TH}>Document</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
@@ -230,15 +226,9 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
                   <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{x.tdsPaise ? `-${formatRupees(x.tdsPaise)}` : "-"}</td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">{formatRupees(x.netPaise)}</td>
                   <td className="px-4 py-3">
-                    {x.gstPaise === 0 ? (
-                      <span className="text-muted-foreground">Not needed</span>
-                    ) : x.vendorInvoiceNeeded ? (
-                      <Link href={`/dashboard/finance/payouts/${x.id}`} className="text-amber-600 underline">
-                        Needed: record it
-                      </Link>
-                    ) : (
-                      <span className="font-mono text-foreground">{x.vendorInvoiceNumber}</span>
-                    )}
+                    <Link href={`/dashboard/finance/payouts/${x.id}`} className="font-mono text-foreground hover:underline">
+                      {x.invoiceNumber ?? "Commission statement"}
+                    </Link>
                   </td>
                 </tr>
               ))}
@@ -272,8 +262,8 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
         onOpenChange={setPaidOpen}
         amount={w.netPaise}
         busy={busy === "paid"}
-        onSubmit={async (reference, paidAt) => {
-          if (await run("paid", () => markWithdrawalPaidAction(w.id, { paymentReference: reference, ...(paidAt ? { paidAt } : {}) }), "Marked as paid")) setPaidOpen(false);
+        onSubmit={async (reference, mode, paidAt) => {
+          if (await run("paid", () => markWithdrawalPaidAction(w.id, { paymentReference: reference, paymentMode: mode, ...(paidAt ? { paidAt } : {}) }), "Marked as paid")) setPaidOpen(false);
         }}
       />
       <FailedDialog
@@ -315,18 +305,29 @@ function RejectDialog({ open, onOpenChange, busy, onSubmit }: { open: boolean; o
   );
 }
 
-function PaidDialog({ open, onOpenChange, amount, busy, onSubmit }: { open: boolean; onOpenChange: (o: boolean) => void; amount: number; busy: boolean; onSubmit: (reference: string, paidAt?: string) => void }) {
+function PaidDialog({ open, onOpenChange, amount, busy, onSubmit }: { open: boolean; onOpenChange: (o: boolean) => void; amount: number; busy: boolean; onSubmit: (reference: string, mode: PaymentMode, paidAt?: string) => void }) {
   const [reference, setReference] = React.useState("");
+  const [mode, setMode] = React.useState<PaymentMode | "">("");
   const [day, setDay] = React.useState("");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Record the payment</DialogTitle>
-          <DialogDescription>Enter the bank reference (UTR) of the transfer of {formatRupees(amount)}. It cannot be used on another statement, and a paid statement cannot be changed.</DialogDescription>
+          <DialogDescription>Enter how you paid {formatRupees(amount)} and the bank reference (UTR) of the transfer. The reference cannot be used on another withdrawal, and a paid withdrawal cannot be changed.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
-          <Field label="Bank reference (UTR)">
+          <Field label="How you paid">
+            <select value={mode} onChange={(e) => setMode(e.target.value as PaymentMode)} className={SELECT_CLASS}>
+              <option value="">Choose a mode</option>
+              {(Object.keys(MODE_LABEL) as PaymentMode[]).map((m) => (
+                <option key={m} value={m}>
+                  {MODE_LABEL[m]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Bank reference (UTR) or cheque number">
             <Input value={reference} onChange={(e) => setReference(e.target.value.trim())} className="font-mono text-xs" maxLength={40} placeholder="e.g. HDFCR52026121200123" />
           </Field>
           <Field label="Date paid" hint="Leave empty for now.">
@@ -337,7 +338,7 @@ function PaidDialog({ open, onOpenChange, amount, busy, onSubmit }: { open: bool
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy} className="h-8 text-xs font-normal">
             Back
           </Button>
-          <Button size="sm" disabled={busy || reference.length < 6} onClick={() => onSubmit(reference, day ? new Date(`${day}T12:00:00+05:30`).toISOString() : undefined)} className="h-8 gap-1.5 text-xs font-normal">
+          <Button size="sm" disabled={busy || reference.length < 6 || !mode} onClick={() => mode && onSubmit(reference, mode, day ? new Date(`${day}T12:00:00+05:30`).toISOString() : undefined)} className="h-8 gap-1.5 text-xs font-normal">
             {busy && <Loader2 className="size-3.5 animate-spin" />}
             Mark as paid
           </Button>

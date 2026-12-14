@@ -3,39 +3,27 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
 import { StatTile } from "@/components/dashboard/stat-tile";
-import { cancelPayoutAction, recordVendorInvoiceAction } from "@/lib/actions/finance.actions";
+import { cancelPayoutAction } from "@/lib/actions/finance.actions";
 import type { PayoutStatementDetail } from "@/lib/finance-types";
-import { ErrorBox, Field, PAYOUT_STATUS, SectionCard, TDS_BASIS_TEXT, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees, inputDate, percentFromBps, startOfIstDay } from "./finance-ui";
+import { CommissionDocumentDialog } from "./commission-document-dialog";
+import { ErrorBox, PAYOUT_STATUS, SectionCard, TDS_BASIS_TEXT, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees, percentFromBps } from "./finance-ui";
 
-/** One monthly settlement statement: how the amount was worked out, the entries in it, and (for a GST-registered vendor) their invoice. */
+/** One monthly settlement statement: how the amount was worked out, the entries in it, and the document the vendor downloads. */
 export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail }) {
   const [s, setS] = React.useState(initial);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [invoiceNo, setInvoiceNo] = React.useState(s.vendorInvoiceNumber ?? "");
-  const [invoiceDay, setInvoiceDay] = React.useState(inputDate(s.vendorInvoiceDate));
+  const [docOpen, setDocOpen] = React.useState(false);
   const badge = PAYOUT_STATUS[s.status];
-  const canCancel = s.status === "SETTLED" && !s.withdrawalId;
+  const canCancel = s.status === "SETTLED" && !s.withdrawalId && !s.invoiceNumber;
   const wBadge = s.withdrawalStatus ? WITHDRAWAL_STATUS[s.withdrawalStatus] : null;
-
-  const saveInvoice = async () => {
-    setBusy("invoice");
-    setError(null);
-    const res = await recordVendorInvoiceAction(s.id, { number: invoiceNo.trim(), date: startOfIstDay(invoiceDay) });
-    setBusy(null);
-    if (res.success && res.data) {
-      setS(res.data);
-      toast.success("Vendor invoice recorded");
-    } else setError(res.error || "Could not save");
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -75,10 +63,10 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
       <ErrorBox message={error} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Commission and bonus" value={formatRupees(s.grossPaise)} note="Before tax" />
-        <StatTile label="GST on commission" value={s.gstPaise ? `+${formatRupees(s.gstPaise)}` : "-"} note={s.vendorGstin ? `${s.commissionGstRatePercent ?? 0}% · paid on top` : "Vendor is not GST-registered"} />
-        <StatTile label="TDS deducted" value={s.tdsPaise ? `-${formatRupees(s.tdsPaise)}` : "-"} note={s.tdsSection ? `Section ${s.tdsSection}` : undefined} />
-        <StatTile label="Net (withdrawable)" value={formatRupees(s.netPaise)} note="Commission + GST - TDS" />
+        <StatTile label="Commission and bonus" value={formatRupees(s.grossPaise)} note="All-in, before TDS" info="The agreed commission and bonus. For a GST-registered vendor their GST is inside this amount." />
+        <StatTile label="Of which GST" value={s.gstPaise ? formatRupees(s.gstPaise) : "-"} note={s.vendorGstin ? `${s.commissionGstRatePercent ?? 0}% inside the amount · ${formatRupees(s.taxablePaise)} without GST` : "Vendor is not GST-registered"} />
+        <StatTile label="TDS deducted" value={s.tdsPaise ? `-${formatRupees(s.tdsPaise)}` : "-"} note={s.tdsSection ? `Section ${s.tdsSection} · on ${formatRupees(s.taxablePaise)}` : undefined} info="TDS is worked out on the amount without GST." />
+        <StatTile label="Net (withdrawable)" value={formatRupees(s.netPaise)} note="Commission - TDS" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -104,28 +92,21 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
           </dl>
         </SectionCard>
 
-        {s.gstPaise > 0 && (
-          <SectionCard title="The vendor's invoice" subtitle="GST is paid only against the vendor's own tax invoice for this commission. Without it a withdrawal cannot be approved.">
-            {s.status === "SETTLED" ? (
-              <div className="grid gap-3">
-                <Field label="Invoice number">
-                  <Input value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} className="font-mono text-xs" maxLength={40} />
-                </Field>
-                <Field label="Invoice date">
-                  <Input type="date" value={invoiceDay} onChange={(e) => setInvoiceDay(e.target.value)} className="text-xs" max={new Date().toISOString().slice(0, 10)} />
-                </Field>
-                <Button size="sm" disabled={busy === "invoice" || !invoiceNo.trim() || !invoiceDay} onClick={saveInvoice} className="h-8 w-fit gap-1.5 text-xs font-normal">
-                  {busy === "invoice" && <Loader2 className="size-3.5 animate-spin" />}
-                  Save invoice
-                </Button>
-              </div>
-            ) : (
-              <p className="text-xs text-foreground">
-                <span className="font-mono">{s.vendorInvoiceNumber}</span> · {formatDate(s.vendorInvoiceDate)}
-              </p>
-            )}
-          </SectionCard>
-        )}
+        <SectionCard
+          title={s.documentType === "TAX_INVOICE" ? "The vendor's tax invoice" : "The vendor's commission statement"}
+          subtitle={s.documentType === "TAX_INVOICE" ? "We prepare it for the vendor, with the vendor as the supplier, in the vendor's own number series. They download it from their app." : "The vendor is not GST-registered, so this is a statement, not a tax invoice. They download it from their app."}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <p className="font-mono text-sm text-foreground">{s.invoiceNumber ?? s.statementNumber}</p>
+              <p className="text-muted-foreground">{s.invoiceDate ? `Dated ${formatDate(s.invoiceDate)}` : `Made ${formatDate(s.createdAt)}`}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={() => setDocOpen(true)} className="h-8 gap-1.5 text-xs font-normal">
+              <FileText className="size-3.5" />
+              View document
+            </Button>
+          </div>
+        </SectionCard>
       </div>
 
       <div className={`${SURFACE} overflow-hidden`}>
@@ -161,11 +142,12 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
         </div>
       </div>
 
+      {docOpen && <CommissionDocumentDialog statementId={s.id} number={s.invoiceNumber ?? s.statementNumber} isInvoice={s.documentType === "TAX_INVOICE"} onClose={() => setDocOpen(false)} />}
       <ConfirmModal
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         title="Cancel this statement?"
-        description="The commission and bonus in it go back to 'Awaiting settlement' and are settled again next time. Nothing is lost. A statement that is in a withdrawal cannot be cancelled."
+        description="The commission and bonus in it go back to 'Awaiting settlement' and are settled again next time. Nothing is lost. A statement that has a tax invoice, or that is in a withdrawal, cannot be cancelled."
         confirmText="Cancel statement"
         variant="destructive"
         loading={busy === "cancel"}
