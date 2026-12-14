@@ -33,6 +33,7 @@ import {
   verifyVendorAction,
 } from "@/lib/actions/vendor.actions";
 import type { VerificationStatus } from "@/lib/types";
+import { VendorMoneyView } from "@/components/dashboard/finance/vendor-money-view";
 
 export interface VendorProfileInitial {
   vendor: any | null;
@@ -49,7 +50,7 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
   const [error, setError] = React.useState<string | null>(initial.error);
   const [verifying, setVerifying] = React.useState(false);
   const [confirmStatus, setConfirmStatus] = React.useState<VerificationStatus | null>(null);
-  const [activeTab, setActiveTab] = React.useState<"overview" | "custody" | "installed" | "customers">("overview");
+  const [activeTab, setActiveTab] = React.useState<"overview" | "custody" | "installed" | "customers" | "money">("overview");
 
   const fetchVendor = React.useCallback(async () => {
     if (!vendorId) return;
@@ -311,7 +312,19 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
         >
           Managed Customer Stores ({managedCustomers.length})
         </button>
+        <button
+          onClick={() => setActiveTab("money")}
+          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+            activeTab === "money"
+              ? "bg-card text-foreground shadow-xs border border-border/80"
+              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+          }`}
+        >
+          Money & payments
+        </button>
       </div>
+
+      {activeTab === "money" && <VendorMoneyView vendorId={vendorId} />}
 
       {/* Tab 1: Overview & Compliance */}
       {activeTab === "overview" && (

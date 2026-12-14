@@ -2,20 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Banknote, CalendarCheck, HandCoins, Landmark, Receipt, SlidersHorizontal } from "lucide-react";
+import { Banknote, HandCoins, Landmark, Receipt, SlidersHorizontal } from "lucide-react";
 
 const TABS = [
   { href: "/dashboard/finance", label: "Overview", icon: Landmark, match: (p: string) => p === "/dashboard/finance" },
   // Money comes in from customers, is earned by vendors, is settled monthly, then withdrawn. The tabs follow that order.
   { href: "/dashboard/finance/invoices", label: "Customer invoices", icon: Receipt, match: (p: string) => p.startsWith("/dashboard/finance/invoices") },
   { href: "/dashboard/finance/vendors", label: "Vendors", icon: HandCoins, match: (p: string) => p.startsWith("/dashboard/finance/vendors") },
-  {
-    href: "/dashboard/finance/settlements",
-    label: "Settlements",
-    icon: CalendarCheck,
-    match: (p: string) => p.startsWith("/dashboard/finance/settlements") || (p.startsWith("/dashboard/finance/payouts") && !p.startsWith("/dashboard/finance/payouts/withdrawals")),
-  },
-  { href: "/dashboard/finance/withdrawals", label: "Withdrawals", icon: Banknote, match: (p: string) => p.startsWith("/dashboard/finance/withdrawals") || p.startsWith("/dashboard/finance/payouts/withdrawals") },
+  { href: "/dashboard/finance/payouts", label: "Vendor payments", icon: Banknote, match: (p: string) => p.startsWith("/dashboard/finance/payouts") },
   { href: "/dashboard/finance/settings", label: "Settings", icon: SlidersHorizontal, match: (p: string) => p.startsWith("/dashboard/finance/settings") },
 ];
 

@@ -1,18 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Printer, Receipt } from "lucide-react";
+import { Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyTableRow, PageHeader, SearchBox, StatusTabs } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
 import { StatTile } from "@/components/dashboard/stat-tile";
-import { getInvoiceHtmlAction } from "@/lib/actions/finance.actions";
 import type { InvoiceRow } from "@/lib/finance-types";
-import { ErrorBox, formatDate, formatRupees } from "./finance-ui";
+import { formatDate, formatRupees } from "./finance-ui";
+import { InvoicePreviewDialog, type InvoiceRef } from "./invoice-preview-dialog";
 
-type Open = { id: string; number: string } | null;
+type Open = InvoiceRef | null;
 type Range = "THIS_MONTH" | "LAST_MONTH" | "LAST_3" | "ALL";
 
 /** "2026-12" for an instant, in IST. */
@@ -109,63 +107,7 @@ export function FinanceDocumentsClient({ invoices }: { invoices: InvoiceRow[] })
           </table>
         </div>
       </div>
-      <InvoiceDialog open={open} onClose={() => setOpen(null)} />
+      <InvoicePreviewDialog open={open} onClose={() => setOpen(null)} />
     </div>
-  );
-}
-
-/** The printable page the backend builds, shown as it will print. The text is escaped by the backend. */
-function InvoiceDialog({ open, onClose }: { open: Open; onClose: () => void }) {
-  return (
-    <Dialog open={open !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl">
-        {/* keyed by the invoice, so opening another one starts clean */}
-        {open && <InvoiceBody key={open.id} doc={open} />}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function InvoiceBody({ doc }: { doc: NonNullable<Open> }) {
-  const [html, setHtml] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const frame = React.useRef<HTMLIFrameElement>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-    getInvoiceHtmlAction(doc.id).then((res) => {
-      if (cancelled) return;
-      if (res.success && res.data) setHtml(res.data);
-      else setError(res.error || "Could not load the invoice");
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [doc]);
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle className="font-mono text-sm">{doc.number}</DialogTitle>
-        <DialogDescription>Tax invoice as the customer receives it.</DialogDescription>
-      </DialogHeader>
-      <ErrorBox message={error} />
-      {!html && !error && (
-        <div className="flex h-64 items-center justify-center text-muted-foreground">
-          <Loader2 className="size-5 animate-spin" />
-        </div>
-      )}
-      {html && (
-        <>
-          <iframe ref={frame} title={doc.number} srcDoc={html} sandbox="allow-same-origin allow-modals" className="h-[28rem] w-full rounded-md border border-border/50 bg-white" />
-          <div className="flex justify-end">
-            <Button size="sm" variant="outline" onClick={() => frame.current?.contentWindow?.print()} className="h-8 gap-1.5 text-xs font-normal">
-              <Printer className="size-3.5" />
-              Print or save as PDF
-            </Button>
-          </div>
-        </>
-      )}
-    </>
   );
 }

@@ -19,11 +19,12 @@ import { CardShell } from "@/components/dashboard/analytics/viz";
 import { DetailHeader, Facts, SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
 import { TimeAgo } from "@/components/dashboard/overview/time-ago";
+import { CustomerPaymentsView } from "@/components/dashboard/finance/customer-payments-view";
 
 // Fixed locale and zone so the server render and the browser agree.
 const DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
 
-type Tab = "devices" | "cameras" | "tickets" | "account";
+type Tab = "devices" | "cameras" | "tickets" | "payments" | "account";
 
 export interface CustomerDetailInitial {
   customer: CustomerDetail | null;
@@ -217,6 +218,7 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
           { value: "devices", label: "Edge boxes", count: customer.devices.length },
           { value: "cameras", label: "Cameras", count: cameras.length },
           { value: "tickets", label: "Tickets", count: customer.tickets.length },
+          { value: "payments", label: "Payments & invoices" },
           { value: "account", label: "Account & vendor" },
         ]}
         active={activeTab}
@@ -352,6 +354,8 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
           </div>
         </div>
       )}
+
+      {activeTab === "payments" && <CustomerPaymentsView customerId={customer.id} />}
 
       {activeTab === "account" && (
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">

@@ -109,7 +109,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
         <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise)} note={`${d.thisMonth.count} invoices`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise} prev={d.thisMonth.previousInvoicedPaise} />} info="Everything invoiced this calendar month (IST), with GST." />
         <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
         <StatTile label="Vendor commission earned" value={formatRupees(t.commission.accruedPaise)} note={`${compactRupees(t.commission.commissionPaise)} commission · ${compactRupees(t.commission.bonusPaise)} bonus`} info="All commission and bonus vendors have earned so far, before any tax deduction." />
-        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Withdrawals.`} />
+        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Vendor payments.`} />
       </div>
 
       {/* Trends */}
@@ -244,8 +244,8 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
             ["1. Customer pays", "A monthly subscription payment is captured.", "/dashboard/subscriptions", "Subscriptions"],
             ["2. Invoice", "Our GST invoice is written, with CGST + SGST or IGST.", "/dashboard/finance/invoices", "Customer invoices"],
             [`3. On hold for ${holdDays} days`, "If the customer was referred under a deal, commission and any bonus are recorded and held.", "/dashboard/finance/vendors", "Vendors"],
-            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out, the net amount becomes withdrawable, and the vendor gets a commission invoice.", "/dashboard/finance/settlements", "Settlements"],
-            ["5. Withdrawn", "The vendor asks to withdraw. You approve, pay from the bank and record the bank reference.", "/dashboard/finance/withdrawals", "Withdrawals"],
+            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out, the net amount becomes withdrawable, and the vendor gets a commission invoice.", "/dashboard/finance/payouts", "Vendor payments"],
+            ["5. Paid", "The vendor asks to withdraw. You approve, pay from the bank and record the bank reference.", "/dashboard/finance/payouts", "Vendor payments"],
           ].map(([title, text, href, label], i) => (
             <li key={title} className="flex gap-2">
               <div className="flex flex-1 flex-col rounded-md border border-border/50 p-3">
