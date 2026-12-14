@@ -36,9 +36,9 @@ async function VendorCommissionData({ params }: { params: Promise<{ id: string }
     getFinanceVendorsAction(),
     getVendorPayoutAccountsAction(id),
     getVendorTaxAction(id),
-    getPayoutsAction({ vendorId: id, limit: 5 }),
+    getPayoutsAction({ vendorId: id, limit: 50 }),
     getVendorBalanceAction(id),
-    getWithdrawalsAction({ vendorId: id, limit: 5 }),
+    getWithdrawalsAction({ vendorId: id, limit: 50 }),
   ]);
   return (
     <VendorCommissionClient

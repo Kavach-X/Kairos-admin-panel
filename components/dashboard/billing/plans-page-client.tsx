@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Layers, Pencil, Plus, Tag, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Layers, Pencil, Plus, Tag, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/list-page";
@@ -39,6 +40,20 @@ export function PlansPageClient({
   }, []);
 
   const stats = React.useMemo(() => subscriptionStats(subscriptions), [subscriptions]);
+  // Which price each plan's live subscriptions are on. A new price only applies to new subscriptions, so older ones stay on theirs.
+  const pricesInUse = React.useMemo(() => {
+    const byPlan = new Map<string, Map<string, { price: SubscriptionRow["planPrice"]; subscriptions: number; cameras: number }>>();
+    for (const r of subscriptions) {
+      if (r.status === "CANCELLED") continue;
+      const prices = byPlan.get(r.planPrice.plan.id) ?? new Map();
+      const v = prices.get(r.planPriceId) ?? { price: r.planPrice, subscriptions: 0, cameras: 0 };
+      v.subscriptions++;
+      v.cameras += r.cameraCount;
+      prices.set(r.planPriceId, v);
+      byPlan.set(r.planPrice.plan.id, prices);
+    }
+    return byPlan;
+  }, [subscriptions]);
   const noPrice = plans.filter((p) => p.isActive && !p.currentPrice);
   const offered = plans.filter((p) => p.isActive).length;
   const live = plans.reduce((a, p) => a + p.liveSubscriptions, 0);
@@ -48,7 +63,7 @@ export function PlansPageClient({
       <BillingNav />
       <PageHeader
         title="Plans & prices"
-        subtitle="What customers can buy. Prices are per camera per month, GST is added on top. A new price applies to new subscriptions; existing ones keep theirs."
+        subtitle="What customers can buy. Prices are per camera per month, GST is added on top. A new price applies to new subscriptions only; the subscriptions already running keep the price they started with."
         actions={
           <Button size="sm" onClick={() => setPlanModal({ open: true, plan: null })} className="h-8 gap-1.5 text-xs font-normal">
             <Plus className="h-3.5 w-3.5" />
@@ -86,6 +101,9 @@ export function PlansPageClient({
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((plan) => {
             const s = stats.byPlan.find((x) => x.planId === plan.id);
+            const versions = [...(pricesInUse.get(plan.id)?.entries() ?? [])].map(([id, v]) => ({ id, ...v }));
+            const older = versions.filter((v) => v.id !== plan.currentPrice?.id);
+            const olderCount = older.reduce((a, v) => a + v.subscriptions, 0);
             return (
               <section key={plan.id} className={`${SURFACE} flex flex-col gap-4 p-4`}>
                 <div className="flex items-start justify-between gap-2">
@@ -119,6 +137,27 @@ export function PlansPageClient({
                   )}
                 </div>
 
+                {older.length > 0 && (
+                  <div className="rounded-md border border-border/50 p-2.5 text-[11px]">
+                    <p className="mb-1.5 font-medium text-foreground">
+                      {olderCount} subscription{olderCount === 1 ? " is" : "s are"} still on an older price
+                    </p>
+                    <ul className="space-y-1 text-muted-foreground">
+                      {older.map((v) => (
+                        <li key={v.id} className="flex justify-between gap-2">
+                          <span>
+                            {formatRupees(v.price.pricePerCameraPaise)} per camera{v.price.gstRatePercent > 0 ? ` + ${v.price.gstRatePercent}% GST` : ", no GST"}
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            {v.subscriptions} · {v.cameras} cam
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-1.5 text-muted-foreground/80">They keep their price until they are cancelled and started again.</p>
+                  </div>
+                )}
+
                 <div className="space-y-2 text-xs">
                   <div>
                     <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Detects</p>
@@ -151,7 +190,12 @@ export function PlansPageClient({
                   </div>
                 </div>
 
-                <div className="mt-auto flex justify-end gap-1.5">
+                <div className="mt-auto flex items-center justify-between gap-1.5">
+                  <Link href={`/dashboard/subscriptions?q=${encodeURIComponent(plan.name)}`} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                    See its subscriptions
+                    <ArrowRight className="size-3" />
+                  </Link>
+                  <div className="flex gap-1.5">
                   <Button size="sm" variant={plan.currentPrice ? "outline" : "default"} className="h-7 gap-1 px-2 text-[11px] font-normal" onClick={() => setPriceFor(plan)}>
                     <Tag className="h-3 w-3" />
                     {plan.currentPrice ? "New price" : "Set price"}
@@ -160,6 +204,7 @@ export function PlansPageClient({
                     <Pencil className="h-3 w-3" />
                     Edit
                   </Button>
+                  </div>
                 </div>
               </section>
             );

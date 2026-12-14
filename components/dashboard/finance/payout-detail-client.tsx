@@ -27,9 +27,9 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/dashboard/finance/payouts" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/dashboard/finance/settlements" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" />
-        All payouts
+        All settlements
       </Link>
 
       <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -47,8 +47,8 @@ export function FinanceDocumentsClient({ invoices }: { invoices: InvoiceRow[] })
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Invoices"
-        subtitle="Our own GST tax invoices, one per captured payment (latest 100). Click an invoice to preview and print it."
+        title="Customer invoices"
+        subtitle="The GST tax invoices we issue to customers, one per captured payment (latest 100). Click one to preview and print it. Invoices for vendor commission are under Settlements."
         actions={<SearchBox value={search} onChange={setSearch} placeholder="Search number or customer..." className="w-64" />}
       />
 

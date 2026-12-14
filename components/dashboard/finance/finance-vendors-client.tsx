@@ -36,8 +36,8 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Vendors & commission"
-        subtitle="Who is earning, who has a deal, and how their referrals are doing. Open a vendor to give, change or end a deal. Amounts are before tax deductions."
+        title="Vendors"
+        subtitle="Who is earning, who has a deal, and how their referrals are doing. Open a vendor to see where their money is, give or change a deal, and check their bank account. Amounts here are before tax."
         actions={<SearchBox value={search} onChange={setSearch} placeholder="Search vendor or code..." className="w-64" />}
       />
 

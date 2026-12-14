@@ -54,7 +54,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
   if (!dashboard) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Finance" subtitle="Invoices, GST and vendor commission at a glance." />
+        <PageHeader title="Finance" subtitle="Customer invoices, GST and vendor commission at a glance." />
         <p className="text-xs text-muted-foreground">Could not load the finance figures. Try again in a moment.</p>
       </div>
     );
@@ -73,7 +73,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Finance" subtitle="Invoices, GST and vendor commission at a glance. Commission figures are before any tax deduction." />
+      <PageHeader title="Finance" subtitle="Customer invoices, GST and vendor commission at a glance. Commission figures are before any tax deduction." />
 
       {/* What needs you */}
       <div className="flex flex-col gap-2">
@@ -109,7 +109,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
         <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise)} note={`${d.thisMonth.count} invoices`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise} prev={d.thisMonth.previousInvoicedPaise} />} info="Everything invoiced this calendar month (IST), with GST." />
         <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
         <StatTile label="Vendor commission earned" value={formatRupees(t.commission.accruedPaise)} note={`${compactRupees(t.commission.commissionPaise)} commission · ${compactRupees(t.commission.bonusPaise)} bonus`} info="All commission and bonus vendors have earned so far, before any tax deduction." />
-        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Payouts.`} />
+        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Withdrawals.`} />
       </div>
 
       {/* Trends */}
@@ -208,7 +208,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
 
       {/* Latest activity and next steps */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <CardShell title="Latest invoices" className="lg:col-span-2" action={<LinkButton href="/dashboard/finance/invoices" label="All invoices" />} flush>
+        <CardShell title="Latest customer invoices" className="lg:col-span-2" action={<LinkButton href="/dashboard/finance/invoices" label="All customer invoices" />} flush>
           {d.recentInvoices.length === 0 ? (
             <p className="px-4 pb-4 text-xs text-muted-foreground">No invoices yet. They appear after a customer&apos;s subscription payment, once invoicing is set up.</p>
           ) : (
@@ -232,26 +232,30 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
               <span className="text-2xl font-semibold tracking-tight">{t.vendorsWithRunningDeal}</span> <span className="text-muted-foreground">of {t.vendorsTotal} vendors have a running deal</span>
             </p>
             {t.vendorsTotal - t.vendorsWithRunningDeal > 0 && <p className="text-muted-foreground">{t.vendorsTotal - t.vendorsWithRunningDeal} have none, so they earn nothing new until you give them one.</p>}
-            <LinkButton href="/dashboard/finance/vendors" label="Manage deals" />
+            <LinkButton href="/dashboard/finance/vendors" label="Open vendors" />
           </div>
         </CardShell>
       </div>
 
       {/* How it works */}
-      <CardShell title="How the money flows" subtitle="What happens after a customer pays">
-        <ol className="grid gap-3 text-xs sm:grid-cols-4">
+      <CardShell title="How the money flows" subtitle="What happens after a customer pays. Each step opens its screen.">
+        <ol className="grid gap-3 text-xs sm:grid-cols-5">
           {[
-            ["1. Customer pays", "A monthly subscription payment is captured."],
-            ["2. Invoice", "Our GST invoice is written, with CGST + SGST or IGST."],
-            [`3. On hold for ${holdDays} days`, "If the customer was referred under a deal, commission and any bonus are recorded and held."],
-            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out and the net amount becomes withdrawable. The vendor then asks to withdraw and you approve."],
-          ].map(([title, text], i) => (
+            ["1. Customer pays", "A monthly subscription payment is captured.", "/dashboard/subscriptions", "Subscriptions"],
+            ["2. Invoice", "Our GST invoice is written, with CGST + SGST or IGST.", "/dashboard/finance/invoices", "Customer invoices"],
+            [`3. On hold for ${holdDays} days`, "If the customer was referred under a deal, commission and any bonus are recorded and held.", "/dashboard/finance/vendors", "Vendors"],
+            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out, the net amount becomes withdrawable, and the vendor gets a commission invoice.", "/dashboard/finance/settlements", "Settlements"],
+            ["5. Withdrawn", "The vendor asks to withdraw. You approve, pay from the bank and record the bank reference.", "/dashboard/finance/withdrawals", "Withdrawals"],
+          ].map(([title, text, href, label], i) => (
             <li key={title} className="flex gap-2">
-              <div className="flex-1 rounded-md border border-border/50 p-3">
+              <div className="flex flex-1 flex-col rounded-md border border-border/50 p-3">
                 <p className="font-medium text-foreground">{title}</p>
-                <p className="mt-0.5 text-muted-foreground">{text}</p>
+                <p className="mt-0.5 flex-1 text-muted-foreground">{text}</p>
+                <div className="mt-2">
+                  <LinkButton href={href} label={label} />
+                </div>
               </div>
-              {i < 3 && <ChevronRight className="mt-4 hidden size-4 shrink-0 text-muted-foreground/50 sm:block" />}
+              {i < 4 && <ChevronRight className="mt-4 hidden size-4 shrink-0 text-muted-foreground/50 sm:block" />}
             </li>
           ))}
         </ol>

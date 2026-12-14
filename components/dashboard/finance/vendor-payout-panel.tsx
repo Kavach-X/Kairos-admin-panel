@@ -4,14 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Banknote, CheckCircle2, ChevronRight, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { buildPayoutAction, previewPayoutAction, saveVendorTaxAction, verifyPayoutAccountAction } from "@/lib/actions/finance.actions";
 import type { PayoutAccountRow, PayoutPreview, PayoutStatementRow, VendorBalance, VendorTaxInfo, WithdrawalRow } from "@/lib/finance-types";
-import { BLOCKED_TEXT, ErrorBox, Field, PAYOUT_STATUS, SectionCard, TDS_BASIS_TEXT, WITHDRAWAL_STATUS, formatDate, formatRupees, inputDate, percentFromBps, startOfIstDay } from "./finance-ui";
+import { ErrorBox, Field, SectionCard, TDS_BASIS_TEXT, formatRupees, inputDate, percentFromBps, startOfIstDay } from "./finance-ui";
 
 export interface VendorPayoutInitial {
   accounts: PayoutAccountRow[] | null;
@@ -32,108 +32,16 @@ const PREPARE_HINT: Record<string, string> = {
   VENDOR_NOT_ELIGIBLE: "The vendor must be active and verified before they can be paid.",
 };
 
-/** Everything about getting a vendor paid: what is ready, the bank account to check, and the tax settings. */
+/** The vendor's bank account (to check before any withdrawal is approved) and tax settings. The money itself is on the Money tab. */
 export function VendorPayoutPanel({ vendorId, initial }: { vendorId: string; initial: VendorPayoutInitial }) {
   const [accounts, setAccounts] = React.useState(initial.accounts ?? []);
   const [tax, setTax] = React.useState(initial.tax);
-  const [prepareOpen, setPrepareOpen] = React.useState(false);
   const [verifying, setVerifying] = React.useState<PayoutAccountRow | null>(null);
   const active = accounts.find((a) => a.active) ?? null;
-  const statements = initial.statements ?? [];
-  const withdrawals = initial.withdrawals ?? [];
-  const bal = initial.balance;
 
   return (
-    <SectionCard
-      title="Payouts"
-      subtitle="Their money moves left to right: pending, awaiting settlement, withdrawable, paid out. Commission is settled with tax on the 1st of each month; the vendor then asks to withdraw and you approve."
-      actions={
-        <Button size="sm" variant="outline" onClick={() => setPrepareOpen(true)} className="h-8 gap-1.5 text-xs font-normal">
-          <Banknote className="size-3.5" />
-          Settle now
-        </Button>
-      }
-    >
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-foreground">Their money</h3>
-          {bal ? (
-            <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 rounded-md border border-border/60 p-3 text-xs">
-              <dt className="text-muted-foreground">Pending <span className="text-[11px]">(hold)</span></dt>
-              <dd className="tabular-nums text-foreground">{formatRupees(bal.pendingPaise)}</dd>
-              <dt className="text-muted-foreground">
-                Awaiting settlement
-                <span className="block text-[11px]">
-                  settles {formatDate(bal.nextSettlementAt)}
-                  {bal.awaitingSettlementEstimatedNetPaise !== null && bal.awaitingSettlementPaise > 0 ? ` · about ${formatRupees(bal.awaitingSettlementEstimatedNetPaise)} after tax` : ""}
-                </span>
-              </dt>
-              <dd className="tabular-nums text-foreground">{formatRupees(bal.awaitingSettlementPaise)}</dd>
-              <dt className="font-medium text-foreground">Withdrawable <span className="text-[11px] font-normal text-muted-foreground">(after tax)</span></dt>
-              <dd className="font-semibold tabular-nums text-foreground">{formatRupees(bal.withdrawablePaise)}</dd>
-              {bal.beingPaidPaise > 0 && (
-                <>
-                  <dt className="text-muted-foreground">In a withdrawal</dt>
-                  <dd className="tabular-nums text-foreground">{formatRupees(bal.beingPaidPaise)}</dd>
-                </>
-              )}
-              <dt className="text-muted-foreground">Paid out</dt>
-              <dd className="tabular-nums text-foreground">{formatRupees(bal.paidOutPaise)}</dd>
-            </dl>
-          ) : (
-            <p className="text-[11px] text-muted-foreground">Could not load their balance.</p>
-          )}
-          {bal && !bal.canWithdraw && bal.blockedBy && bal.blockedBy !== "NOTHING_WITHDRAWABLE" && <p className="text-[11px] text-muted-foreground">They cannot withdraw yet: {BLOCKED_TEXT[bal.blockedBy] ?? bal.blockedBy}.</p>}
-          <div className="pt-1">
-            <h3 className="mb-1 text-xs font-semibold text-foreground">Withdrawals</h3>
-            {withdrawals.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">None yet.</p>
-            ) : (
-              <ul className="divide-y divide-border/40 rounded-md border border-border/60">
-                {withdrawals.map((x) => (
-                  <li key={x.id}>
-                    <Link href={`/dashboard/finance/payouts/withdrawals/${x.id}`} className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs hover:bg-muted/40">
-                      <span>
-                        <span className="block font-mono text-foreground">{x.withdrawalNumber}</span>
-                        <span className="text-[11px] text-muted-foreground">{formatRupees(x.netPaise)} · {formatDate(x.requestedAt)}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Badge variant={WITHDRAWAL_STATUS[x.status].variant} className="px-1.5 py-0 text-[10px]">
-                          {WITHDRAWAL_STATUS[x.status].label}
-                        </Badge>
-                        <ChevronRight className="size-3.5 text-muted-foreground" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <h3 className="mb-1 mt-3 text-xs font-semibold text-foreground">Monthly settlements</h3>
-            {statements.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground">None yet.</p>
-            ) : (
-              <ul className="divide-y divide-border/40 rounded-md border border-border/60">
-                {statements.map((x) => (
-                  <li key={x.id}>
-                    <Link href={`/dashboard/finance/payouts/${x.id}`} className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs hover:bg-muted/40">
-                      <span>
-                        <span className="block font-mono text-foreground">{x.statementNumber}</span>
-                        <span className="text-[11px] text-muted-foreground">{formatRupees(x.netPaise)} net · up to {formatDate(x.periodEnd)}</span>
-                      </span>
-                      <span className="flex items-center gap-1.5">
-                        <Badge variant={PAYOUT_STATUS[x.status].variant} className="px-1.5 py-0 text-[10px]">
-                          {PAYOUT_STATUS[x.status].label}
-                        </Badge>
-                        <ChevronRight className="size-3.5 text-muted-foreground" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-
+    <SectionCard title="Bank account and tax" subtitle="Check the bank account before any withdrawal is approved. PAN, GSTIN and any lower-deduction certificate decide how GST and TDS are worked out at settlement.">
+      <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-foreground">Bank account</h3>
           {!active ? (
@@ -166,7 +74,6 @@ export function VendorPayoutPanel({ vendorId, initial }: { vendorId: string; ini
         <TaxBox vendorId={vendorId} tax={tax} onSaved={setTax} />
       </div>
 
-      {prepareOpen && <PrepareDialog vendorId={vendorId} onClose={() => setPrepareOpen(false)} />}
       {verifying && <VerifyDialog key={verifying.id} vendorId={vendorId} account={verifying} onClose={() => setVerifying(null)} onSaved={(a) => setAccounts((cur) => cur.map((x) => (x.id === a.id ? a : x)))} />}
     </SectionCard>
   );
@@ -310,7 +217,7 @@ function VerifyDialog({ vendorId, account, onClose, onSaved }: { vendorId: strin
 // ─── Prepare a payout ────────────────────────────────────────
 
 /** Mounted only while open, so its fields start fresh every time. */
-function PrepareDialog({ vendorId, onClose }: { vendorId: string; onClose: () => void }) {
+export function PrepareDialog({ vendorId, onClose }: { vendorId: string; onClose: () => void }) {
   const router = useRouter();
   const [day, setDay] = React.useState("");
   const [preview, setPreview] = React.useState<PayoutPreview | null>(null);

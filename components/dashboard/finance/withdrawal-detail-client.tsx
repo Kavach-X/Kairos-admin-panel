@@ -22,7 +22,7 @@ import type { BankTransferDetails, PaymentMode, WithdrawalDetail } from "@/lib/f
 import { ErrorBox, Field, SELECT_CLASS, SectionCard, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees } from "./finance-ui";
 
 const ERROR_HINT: Record<string, string> = {
-  PAYOUT_ACCOUNT_REQUIRED: " Open the vendor's page and check the bank account under Payouts.",
+  PAYOUT_ACCOUNT_REQUIRED: " Open the vendor's page and check the bank account under Bank and tax.",
   TERMS_NOT_ACCEPTED: " The vendor must accept the current commission terms first.",
   VENDOR_NOT_ELIGIBLE: " The vendor must be active and verified.",
 };
@@ -70,9 +70,9 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/dashboard/finance/payouts" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/dashboard/finance/withdrawals" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" />
-        All payouts
+        All withdrawals
       </Link>
 
       <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -11,20 +11,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { EmptyTableRow, StatusTabs } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
-import { StatTile } from "@/components/dashboard/stat-tile";
 import { CardShell, Legend } from "@/components/dashboard/analytics/viz";
 import {
   cancelSaleChangeAction,
   cancelWaitingDealAction,
+  getPayoutsAction,
+  getVendorBalanceAction,
   getVendorDealsAction,
   getVendorEntriesAction,
   getVendorFinanceSummaryAction,
   getVendorReferralsAction,
   getVendorSalesAction,
+  getWithdrawalsAction,
 } from "@/lib/actions/finance.actions";
-import type { DealOverview, DealView, EntryRow, Paged, ReferralRow, SaleChangeView, SaleRow, VendorFinanceSummary } from "@/lib/finance-types";
+import type { DealOverview, DealView, EntryRow, Paged, PayoutStatementRow, ReferralRow, SaleChangeView, SaleRow, VendorBalance, VendorFinanceSummary, WithdrawalRow } from "@/lib/finance-types";
 import { DealModal, EndDealModal, ExistingSalesModal } from "./deal-modals";
-import { VendorPayoutPanel, type VendorPayoutInitial } from "./vendor-payout-panel";
+import { PrepareDialog, VendorPayoutPanel, type VendorPayoutInitial } from "./vendor-payout-panel";
+import { VendorMoneyFlow } from "./vendor-money-flow";
+import { VendorMoneyTab } from "./vendor-money-tab";
 import { SectionCard, describeBonus, formatDate, formatDateTime, formatRupees, monthLabel, percentFromBps } from "./finance-ui";
 
 const MonthlyBars = dynamic(() => import("./finance-charts").then((m) => m.MonthlyBars), { ssr: false, loading: () => <Skeleton className="h-48 w-full" /> });
@@ -41,7 +45,8 @@ export interface VendorCommissionInitial {
   payout: VendorPayoutInitial;
 }
 
-type Tab = "REFERRALS" | "SALES" | "LEDGER" | "HISTORY";
+type Tab = "REFERRALS" | "SALES" | "LEDGER";
+type View = "MONEY" | "COMMISSION" | "DEAL" | "BANK";
 
 const REFERRAL_BADGE = { PENDING: "warning", SUCCESSFUL: "success", EXPIRED: "secondary" } as const;
 
@@ -52,6 +57,11 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
   const [referrals, setReferrals] = React.useState(initial.referrals);
   const [sales, setSales] = React.useState(initial.sales);
   const [entries, setEntries] = React.useState(initial.entries);
+  const [balance, setBalance] = React.useState<VendorBalance | null>(initial.payout.balance);
+  const [statements, setStatements] = React.useState<PayoutStatementRow[]>(initial.payout.statements ?? []);
+  const [withdrawals, setWithdrawals] = React.useState<WithdrawalRow[]>(initial.payout.withdrawals ?? []);
+  const [view, setView] = React.useState<View>("MONEY");
+  const [settleOpen, setSettleOpen] = React.useState(false);
   const [tab, setTab] = React.useState<Tab>("REFERRALS");
   const [dealOpen, setDealOpen] = React.useState(false);
   const [endOpen, setEndOpen] = React.useState(false);
@@ -61,18 +71,24 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
   const [busy, setBusy] = React.useState(false);
 
   const refresh = React.useCallback(async () => {
-    const [s, d, r, sa, e] = await Promise.all([
+    const [s, d, r, sa, e, bal, st, wd] = await Promise.all([
       getVendorFinanceSummaryAction(vendorId),
       getVendorDealsAction(vendorId),
       getVendorReferralsAction(vendorId, { limit: 50 }),
       getVendorSalesAction(vendorId, { limit: 50 }),
       getVendorEntriesAction(vendorId, { limit: 50 }),
+      getVendorBalanceAction(vendorId),
+      getPayoutsAction({ vendorId, limit: 50 }),
+      getWithdrawalsAction({ vendorId, limit: 50 }),
     ]);
     if (s.success && s.data) setSummary(s.data);
     if (d.success && d.data) setDeals(d.data);
     if (r.success && r.data) setReferrals(r.data);
     if (sa.success && sa.data) setSales(sa.data);
     if (e.success && e.data) setEntries(e.data);
+    if (bal.success && bal.data) setBalance(bal.data);
+    if (st.success && st.data) setStatements(st.data.items);
+    if (wd.success && wd.data) setWithdrawals(wd.data.items);
   }, [vendorId]);
 
   const running = deals?.running ?? null;
@@ -132,15 +148,26 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
         </Button>
       </div>
 
+      <VendorMoneyFlow balance={balance} />
+
+      <StatusTabs<View>
+        label="Vendor finance sections"
+        active={view}
+        onChange={setView}
+        tabs={[
+          { value: "MONEY", label: "Money", count: statements.length + withdrawals.length },
+          { value: "COMMISSION", label: "Commission", count: entries?.pagination.total },
+          { value: "DEAL", label: "Deal and terms" },
+          { value: "BANK", label: "Bank and tax" },
+        ]}
+      />
+
+      {view === "MONEY" && <VendorMoneyTab statements={statements} withdrawals={withdrawals} onSettle={() => setSettleOpen(true)} />}
+
+      {view === "COMMISSION" && (
+        <div className="flex flex-col gap-4">
       {earn && summary && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <StatTile label="Earned (before tax)" value={formatRupees(earn.totalEarnedPaise)} note={`${formatRupees(earn.commissionPaise)} commission · ${formatRupees(earn.bonusPaise)} bonus · ${summary.sales.total} sale${summary.sales.total === 1 ? "" : "s"}`} />
-            <StatTile label="Pending" value={formatRupees(earn.onHoldPaise)} note={earn.nextReleaseAt ? `next release ${formatDate(earn.nextReleaseAt)}` : undefined} info="Earned, waiting out the hold period before it can be settled." />
-            <StatTile label="Awaiting settlement" value={formatRupees(earn.payablePaise)} note={summary.balance ? `settles ${formatDate(summary.balance.nextSettlementAt)}` : undefined} info="Past the hold period, before tax. On the 1st of the month it is settled: GST and TDS are worked out and the net amount becomes withdrawable." />
-            <StatTile label="Withdrawable" value={formatRupees(summary.balance?.withdrawablePaise ?? 0)} note={summary.balance?.beingPaidPaise ? `${formatRupees(summary.balance.beingPaidPaise)} in a withdrawal` : "After GST and TDS"} info="Settled and ready for the vendor to ask for. You approve and pay each withdrawal." />
-            <StatTile label="Paid out" value={formatRupees(summary.balance?.paidOutPaise ?? 0)} info="Received by the vendor, after GST and TDS." />
-          </div>
           <div className="grid gap-4 lg:grid-cols-3">
             <CardShell className="lg:col-span-2" title="Earnings by month" subtitle="By the month of the customer payment behind them" action={<Legend items={[{ label: "Commission", color: "var(--viz-dismissed)" }, { label: "Bonus", color: "var(--viz-false-alarm)" }]} />}>
               <MonthlyBars
@@ -182,71 +209,6 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
         </>
       )}
 
-      <SectionCard
-        title="Deal"
-        subtitle="The terms new sales are made under. A sale keeps the terms of the deal it was made under."
-        actions={
-          <>
-            {running && (
-              <Button size="xs" variant="outline" onClick={() => setEndOpen(true)} className="gap-1.5 font-normal">
-                <Ban />
-                End the deal
-              </Button>
-            )}
-            <Button size="xs" variant="outline" onClick={() => setSalesOpen(true)} className="gap-1.5 font-normal">
-              <Users />
-              Change existing sales
-            </Button>
-          </>
-        }
-      >
-        {!running && !waiting ? (
-          <p className="text-xs text-muted-foreground">No deal is running. Nothing new is earned by this vendor until you give a deal.</p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {running && <DealBlock deal={running} label="Running now" />}
-            {waiting && (
-              <DealBlock
-                deal={waiting}
-                label="Waiting to start"
-                action={
-                  <Button size="xs" variant="outline" onClick={() => setCancelWaiting(true)} className="font-normal">
-                    Cancel this deal
-                  </Button>
-                }
-              />
-            )}
-          </div>
-        )}
-        {deals && deals.saleChanges.some((c) => c.status !== "CANCELLED") && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs font-medium text-foreground">Changes to existing sales</p>
-            {deals.saleChanges
-              .filter((c) => c.status !== "CANCELLED")
-              .map((c) => (
-                <div key={c.id} className="flex flex-col gap-2 rounded-md border border-border/50 p-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant={c.status === "WAITING" ? "warning" : "info"} className="px-1.5 py-0 text-[10px]">
-                        {c.status === "WAITING" ? "Waiting" : "In force"}
-                      </Badge>
-                      <span className="font-medium text-foreground">{c.action === "STOP" ? "Commission stopped" : "Follows another deal"}</span>
-                      <span className="text-muted-foreground">from {formatDateTime(c.effectiveFrom)}</span>
-                    </div>
-                    {c.followsDeal && <p className="mt-0.5 text-muted-foreground">{c.followsDeal}</p>}
-                  </div>
-                  {c.status === "WAITING" && (
-                    <Button size="xs" variant="outline" onClick={() => setCancelChange(c)} className="font-normal">
-                      Cancel
-                    </Button>
-                  )}
-                </div>
-              ))}
-          </div>
-        )}
-      </SectionCard>
-
-      <VendorPayoutPanel vendorId={vendorId} initial={initial.payout} />
 
       <StatusTabs<Tab>
         label="Vendor commission data"
@@ -256,7 +218,6 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
           { value: "REFERRALS", label: "Referrals", count: referrals?.pagination.total },
           { value: "SALES", label: "Sales", count: sales?.pagination.total },
           { value: "LEDGER", label: "Ledger", count: entries?.pagination.total },
-          { value: "HISTORY", label: "Deal history", count: deals?.history.length },
         ]}
       />
 
@@ -379,7 +340,82 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
               </tbody>
             </table>
           )}
-          {tab === "HISTORY" && (
+        </div>
+      </div>
+
+        </div>
+      )}
+
+      {view === "DEAL" && (
+        <div className="flex flex-col gap-4">
+      <SectionCard
+        title="Deal"
+        subtitle="The terms new sales are made under. A sale keeps the terms of the deal it was made under."
+        actions={
+          <>
+            {running && (
+              <Button size="xs" variant="outline" onClick={() => setEndOpen(true)} className="gap-1.5 font-normal">
+                <Ban />
+                End the deal
+              </Button>
+            )}
+            <Button size="xs" variant="outline" onClick={() => setSalesOpen(true)} className="gap-1.5 font-normal">
+              <Users />
+              Change existing sales
+            </Button>
+          </>
+        }
+      >
+        {!running && !waiting ? (
+          <p className="text-xs text-muted-foreground">No deal is running. Nothing new is earned by this vendor until you give a deal.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {running && <DealBlock deal={running} label="Running now" />}
+            {waiting && (
+              <DealBlock
+                deal={waiting}
+                label="Waiting to start"
+                action={
+                  <Button size="xs" variant="outline" onClick={() => setCancelWaiting(true)} className="font-normal">
+                    Cancel this deal
+                  </Button>
+                }
+              />
+            )}
+          </div>
+        )}
+        {deals && deals.saleChanges.some((c) => c.status !== "CANCELLED") && (
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-medium text-foreground">Changes to existing sales</p>
+            {deals.saleChanges
+              .filter((c) => c.status !== "CANCELLED")
+              .map((c) => (
+                <div key={c.id} className="flex flex-col gap-2 rounded-md border border-border/50 p-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant={c.status === "WAITING" ? "warning" : "info"} className="px-1.5 py-0 text-[10px]">
+                        {c.status === "WAITING" ? "Waiting" : "In force"}
+                      </Badge>
+                      <span className="font-medium text-foreground">{c.action === "STOP" ? "Commission stopped" : "Follows another deal"}</span>
+                      <span className="text-muted-foreground">from {formatDateTime(c.effectiveFrom)}</span>
+                    </div>
+                    {c.followsDeal && <p className="mt-0.5 text-muted-foreground">{c.followsDeal}</p>}
+                  </div>
+                  {c.status === "WAITING" && (
+                    <Button size="xs" variant="outline" onClick={() => setCancelChange(c)} className="font-normal">
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              ))}
+          </div>
+        )}
+      </SectionCard>
+
+
+      <SectionCard title="Earlier deals" subtitle="Deals that have ended or been replaced.">
+        <div className={`${SURFACE} overflow-hidden`}>
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className={THEAD}>
                 <tr>
@@ -407,10 +443,15 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                 )}
               </tbody>
             </table>
-          )}
+          </div>
         </div>
-      </div>
+      </SectionCard>
+        </div>
+      )}
 
+      {view === "BANK" && <VendorPayoutPanel vendorId={vendorId} initial={initial.payout} />}
+
+      {settleOpen && <PrepareDialog vendorId={vendorId} onClose={() => setSettleOpen(false)} />}
       <DealModal open={dealOpen} onOpenChange={setDealOpen} vendorId={vendorId} vendorName={vendorName} hasRunning={!!running} termsNotAccepted={!!initial.terms?.currentVersion && !initial.terms.accepted} termsVersion={initial.terms?.currentVersion ?? null} onDone={refresh} />
       <EndDealModal open={endOpen} onOpenChange={setEndOpen} vendorId={vendorId} onDone={refresh} />
       <ExistingSalesModal open={salesOpen} onOpenChange={setSalesOpen} vendorId={vendorId} deals={allDeals} onDone={refresh} />

@@ -17,7 +17,7 @@ import { STATUS_BADGE, formatDate, formatRupees } from "./billing-format";
 import { CreateSubscriptionModal } from "./create-subscription-modal";
 import { SubscriptionDetailDialog } from "./subscription-detail-dialog";
 
-type Tab = "ALL" | "AT_RISK" | SubscriptionStatus;
+type Tab = "ALL" | "AT_RISK" | "OLD_PRICE" | SubscriptionStatus;
 
 const STATUS_COLOR: Record<SubscriptionStatus, string> = {
   ACTIVE: "var(--viz-dismissed)",
@@ -28,10 +28,10 @@ const STATUS_COLOR: Record<SubscriptionStatus, string> = {
 };
 const STATUS_ORDER: SubscriptionStatus[] = ["ACTIVE", "PENDING", "GRACE", "SUSPENDED", "CANCELLED"];
 
-export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: SubscriptionRow[]; plans: BillingPlan[] }) {
+export function SubscriptionsPageClient({ initialRows, plans, initialSearch = "" }: { initialRows: SubscriptionRow[]; plans: BillingPlan[]; initialSearch?: string }) {
   const [rows, setRows] = React.useState(initialRows);
   const [tab, setTab] = React.useState<Tab>("ALL");
-  const [search, setSearch] = React.useState("");
+  const [search, setSearch] = React.useState(initialSearch);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
   const now = useNow();
@@ -43,9 +43,16 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
 
   const st = React.useMemo(() => subscriptionStats(rows), [rows]);
   const term = search.trim().toLowerCase();
+  // A subscription keeps the price it started with. It is "on an older price" when its plan has since been given a new one.
+  const currentPriceId = React.useMemo(() => new Map(plans.map((p) => [p.id, p.currentPrice?.id ?? null])), [plans]);
+  const onOldPrice = React.useCallback(
+    (r: SubscriptionRow) => r.status !== "CANCELLED" && currentPriceId.has(r.planPrice.plan.id) && currentPriceId.get(r.planPrice.plan.id) !== null && currentPriceId.get(r.planPrice.plan.id) !== r.planPriceId,
+    [currentPriceId]
+  );
+  const oldPriceCount = rows.filter(onOldPrice).length;
   const visible = rows.filter(
     (r) =>
-      (tab === "ALL" || (tab === "AT_RISK" ? r.status === "GRACE" || r.status === "SUSPENDED" : r.status === tab)) &&
+      (tab === "ALL" || (tab === "AT_RISK" ? r.status === "GRACE" || r.status === "SUSPENDED" : tab === "OLD_PRICE" ? onOldPrice(r) : r.status === tab)) &&
       (!term || r.deviceId.toLowerCase().includes(term) || r.businessAccount.name.toLowerCase().includes(term) || r.planPrice.plan.name.toLowerCase().includes(term))
   );
   const renewingSoon =
@@ -62,7 +69,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
       <BillingNav />
       <PageHeader
         title="Subscriptions"
-        subtitle="One subscription per device, billed monthly through Razorpay. Revenue below is the monthly price before GST."
+        subtitle="One subscription per device, billed monthly through Razorpay. Each keeps the price it started with, so a new price on a plan only affects new subscriptions. Revenue below is before GST."
         actions={
           <>
             <SearchBox value={search} onChange={setSearch} placeholder="Search device, customer, plan..." className="w-64" />
@@ -173,6 +180,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
           { value: "ACTIVE", label: "Active", count: st.by.ACTIVE },
           { value: "AT_RISK", label: "Payment problems", count: st.atRisk },
           { value: "PENDING", label: "Waiting for payment", count: st.by.PENDING },
+          { value: "OLD_PRICE", label: "On an older price", count: oldPriceCount },
           { value: "CANCELLED", label: "Cancelled", count: st.by.CANCELLED },
         ]}
       />
@@ -186,7 +194,8 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                 <th className={TH}>Device</th>
                 <th className={TH}>Plan</th>
                 <th className={`${TH} text-right`}>Cameras</th>
-                <th className={`${TH} text-right`}>Monthly</th>
+                <th className={TH}>Price per camera</th>
+                <th className={`${TH} text-right`}>Monthly bill</th>
                 <th className={TH}>Status</th>
                 <th className={TH}>Renews</th>
               </tr>
@@ -194,7 +203,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
             <tbody className="divide-y divide-border/40">
               {visible.length === 0 ? (
                 <EmptyTableRow
-                  colSpan={7}
+                  colSpan={8}
                   icon={CreditCard}
                   title={search || tab !== "ALL" ? "No matching subscriptions" : "No subscriptions yet"}
                   hint={search || tab !== "ALL" ? "Try another filter." : "Create one for a device that is assigned to a customer."}
@@ -209,6 +218,15 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
                       <td className="px-4 py-3 font-mono">{r.deviceId}</td>
                       <td className="px-4 py-3 text-muted-foreground">{r.planPrice.plan.name}</td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.cameraCount}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {formatRupees(r.planPrice.pricePerCameraPaise)}
+                        {r.planPrice.gstRatePercent > 0 ? ` + ${r.planPrice.gstRatePercent}% GST` : ""}
+                        {onOldPrice(r) && (
+                          <Badge variant="outline" className="ml-1.5 px-1.5 py-0 text-[10px]" title="The plan has a newer price. This subscription keeps the one it started with.">
+                            Older price
+                          </Badge>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         {formatRupees(r.cameraCount * r.planPrice.grossPricePerCameraPaise)}
                         <span className="block text-[10px] text-muted-foreground">{formatRupees(r.cameraCount * r.planPrice.pricePerCameraPaise)} + GST</span>
@@ -240,7 +258,7 @@ export function SubscriptionsPageClient({ initialRows, plans }: { initialRows: S
       {rows.length >= 200 && <p className="text-[11px] text-muted-foreground">Showing the latest 200 subscriptions.</p>}
 
       <CreateSubscriptionModal open={createOpen} onOpenChange={setCreateOpen} plans={plans} onSuccess={refresh} />
-      <SubscriptionDetailDialog subscriptionId={openId} onOpenChange={(open) => !open && setOpenId(null)} onChanged={refresh} />
+      <SubscriptionDetailDialog plans={plans} subscriptionId={openId} onOpenChange={(open) => !open && setOpenId(null)} onChanged={refresh} />
     </div>
   );
 }

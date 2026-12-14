@@ -16,7 +16,7 @@ import {
   syncSubscriptionAction,
   undoSubscriptionCameraChangeAction,
 } from "@/lib/actions/billing.actions";
-import type { CameraChangeResult, SubscriptionDetail } from "@/lib/types";
+import type { BillingPlan, CameraChangeResult, SubscriptionDetail } from "@/lib/types";
 import { EVENT_LABEL, STATUS_BADGE, formatDate, formatDateTime, formatRupees } from "./billing-format";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -32,21 +32,24 @@ export function SubscriptionDetailDialog({
   subscriptionId,
   onOpenChange,
   onChanged,
+  plans,
 }: {
   subscriptionId: string | null;
   onOpenChange: (open: boolean) => void;
   onChanged: () => void;
+  /** When given, the dialog says whether the plan has a newer price than this subscription's. */
+  plans?: BillingPlan[];
 }) {
   return (
     <Dialog open={subscriptionId !== null} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        {subscriptionId && <Detail key={subscriptionId} id={subscriptionId} onChanged={onChanged} />}
+        {subscriptionId && <Detail key={subscriptionId} id={subscriptionId} onChanged={onChanged} plans={plans} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
+function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; plans?: BillingPlan[] }) {
   const [sub, setSub] = React.useState<SubscriptionDetail | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -114,6 +117,8 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
   const subtotal = sub.cameraCount * sub.planPrice.pricePerCameraPaise;
   const monthly = sub.cameraCount * sub.planPrice.grossPricePerCameraPaise;
   const gstTotal = monthly - subtotal;
+  const planNow = plans?.find((p) => p.id === sub.planPrice.plan.id)?.currentPrice ?? null;
+  const newerPrice = sub.status !== "CANCELLED" && planNow && planNow.id !== sub.planPriceId ? planNow : null;
   const isReplacement = sub.replacesSubscriptionId !== null && sub.status === "PENDING";
   const canChange = sub.status === "ACTIVE" && !sub.cancelAtCycleEnd;
   const newCount = Number(cameras);
@@ -150,7 +155,14 @@ function Detail({ id, onChanged }: { id: string; onChanged: () => void }) {
       <div className="flex flex-col gap-4">
         <div className="rounded-lg border border-border/60 px-3">
           <Row label="Cameras paid for">{sub.cameraCount}</Row>
-          <Row label="Price per camera (base)">{formatRupees(sub.planPrice.pricePerCameraPaise)}</Row>
+          <Row label="Price per camera (base)">
+            {formatRupees(sub.planPrice.pricePerCameraPaise)}
+            {newerPrice && (
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                Older price. The plan now costs {formatRupees(newerPrice.pricePerCameraPaise)} per camera for new subscriptions. This one keeps its own.
+              </span>
+            )}
+          </Row>
           <Row label="Subtotal">{formatRupees(subtotal)}</Row>
           <Row label={sub.planPrice.gstRatePercent > 0 ? `GST ${sub.planPrice.gstRatePercent}%` : "GST"}>
             {sub.planPrice.gstRatePercent > 0 ? formatRupees(gstTotal) : "none (price created before GST was added)"}
