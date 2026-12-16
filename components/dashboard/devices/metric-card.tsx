@@ -146,7 +146,7 @@ export function MetricCard({
   const show = (v: number) => (format ? format(v) : `${fmt(v, decimals)}${unit}`);
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-card p-4">
       <div className="flex flex-col gap-1.5">
         <span className="text-xs font-medium text-muted-foreground">{title}</span>
         {series.map((s) => (
@@ -170,19 +170,19 @@ export function MetricCard({
                   )}
                 </span>
                 {thresholds && <StatusDot status={statusOf(s.current.v, thresholds)} className="self-center" />}
-                {s.currentAgo && <span className="text-[11px]">{s.currentAgo}</span>}
+                {s.currentAgo && <span className="text-[12px]">{s.currentAgo}</span>}
               </>
             ) : (
               <span className="font-mono text-xl font-semibold leading-none text-muted-foreground">—</span>
             )}
             {s.stats && (
-              <span className="ml-auto text-[11px] text-muted-foreground">
+              <span className="ml-auto text-[12px] text-muted-foreground">
                 Range {fmt(s.stats.min, decimals)}–{fmt(s.stats.max, decimals)}, avg {fmt(s.stats.avg, decimals)}
               </span>
             )}
           </div>
         ))}
-        {detail && <span className="text-[11px] text-muted-foreground">{detail}</span>}
+        {detail && <span className="text-[12px] text-muted-foreground">{detail}</span>}
       </div>
 
       <div className="h-[200px]">
@@ -297,7 +297,7 @@ export function MetricCard({
       </div>
 
       {collectingSince && (
-        <span className="text-[11px] text-muted-foreground">Collecting since {formatGapTime(firstT)}</span>
+        <span className="text-[12px] text-muted-foreground">Collecting since {formatGapTime(firstT)}</span>
       )}
     </div>
   );

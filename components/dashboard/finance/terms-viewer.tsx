@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -40,7 +40,7 @@ function Body({ version, onClose, onUseAsStart }: { version: string; onClose: ()
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           Commission terms, version <span className="font-mono">{version}</span>
-          {detail?.isCurrent && <Badge variant="success" className="px-1.5 py-0 text-[10px]">Current</Badge>}
+          {detail?.isCurrent && <Badge variant="success" className="px-1.5 py-0 text-[11px]">Current</Badge>}
         </DialogTitle>
         <DialogDescription>{detail ? `Published ${formatDate(detail.publishedAt)}. This is exactly what vendors accept. It cannot be edited.` : "Loading..."}</DialogDescription>
       </DialogHeader>
@@ -83,7 +83,7 @@ function Body({ version, onClose, onUseAsStart }: { version: string; onClose: ()
                     </li>
                   ))}
                 </ul>
-                {detail.isCurrent && <p className="mt-1 text-[11px] text-muted-foreground">A new deal cannot be approved for these vendors until they accept.</p>}
+                {detail.isCurrent && <p className="mt-1 text-[12px] text-muted-foreground">A new deal cannot be approved for these vendors until they accept.</p>}
               </div>
             )}
           </div>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/icons";
 import { getDashboardStatsAction } from "@/lib/actions/dashboard.actions";
 import { getOverviewDevices, isDeployed, isOnline, lastSeenOf } from "@/lib/data/overview-data";
 import { CardShell } from "@/components/dashboard/analytics/viz";
@@ -25,7 +25,7 @@ export async function FleetHealth() {
       info="Where all the hardware is (with customers, in stock, with vendors, in repair) and whether the installed boxes are connected. Offline boxes are listed with when they were last heard from."
       className="h-full"
       action={
-        <Link href="/dashboard/devices" className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground">
+        <Link href="/dashboard/devices" className="flex items-center gap-1 text-[12px] font-medium text-muted-foreground hover:text-foreground">
           Devices
           <ArrowUpRight className="size-3" />
         </Link>
@@ -39,7 +39,7 @@ export async function FleetHealth() {
         ].map((c) => (
           <div key={c.label} className="rounded-md border border-border/50 py-2">
             <div className="text-lg font-semibold text-foreground">{c.value}</div>
-            <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
               <span className={`size-1.5 rounded-full ${c.dot}`} />
               {c.label}
             </div>
@@ -59,7 +59,7 @@ export async function FleetHealth() {
 
       {offline.length > 0 && (
         <div className="mt-4 border-t border-border/40 pt-3">
-          <p className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Offline devices</p>
+          <p className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Offline devices</p>
           <ul className="space-y-1">
             {offline.slice(0, 5).map((d) => (
               <li key={d.device_id}>
@@ -71,13 +71,13 @@ export async function FleetHealth() {
                     <span className="font-mono font-medium text-foreground">{d.device_id}</span>
                     <span className="text-muted-foreground"> · {d.ownerBusinessAccount?.name ?? "Unassigned"}</span>
                   </span>
-                  <TimeAgo iso={lastSeenOf(d)} fallback="never seen" className="shrink-0 text-[11px] text-muted-foreground" />
+                  <TimeAgo iso={lastSeenOf(d)} fallback="never seen" className="shrink-0 text-[12px] text-muted-foreground" />
                 </Link>
               </li>
             ))}
           </ul>
           {offline.length > 5 && (
-            <Link href="/dashboard/devices" className="mt-1.5 block px-1.5 text-[11px] text-muted-foreground hover:text-foreground">
+            <Link href="/dashboard/devices" className="mt-1.5 block px-1.5 text-[12px] text-muted-foreground hover:text-foreground">
               +{offline.length - 5} more
             </Link>
           )}

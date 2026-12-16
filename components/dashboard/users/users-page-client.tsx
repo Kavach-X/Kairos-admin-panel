@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ListToolbar, PageHeader, SearchBox } from "@/components/dashboard/list-page";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Search,
   Plus,
   Loader2,
   Trash2,
@@ -15,8 +15,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Phone,
-  X,
-} from "lucide-react";
+} from "@/components/icons";
 import { getUsersAction, deleteUserAction } from "@/lib/actions/user.actions";
 import { CreateAdminModal } from "@/components/dashboard/users/create-admin-modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
@@ -102,54 +101,22 @@ export function UsersPageClient({ initialUsers }: { initialUsers: AdminUserItem[
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-1">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            Internal Team & Access
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Team members, role-based permissions, and console access for the Kairos platform
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            className="h-8 text-xs font-normal gap-1.5"
-            onClick={() => setCreateOpen(true)}
-          >
+      <PageHeader
+        title="Team" count={teamMembers.length}
+        subtitle="People who can sign in to this console and their roles."
+        actions={
+          <Button size="sm" className="h-8 gap-1.5 text-xs font-normal" onClick={() => setCreateOpen(true)}>
             <Plus className="size-3.5" />
-            Add Team Member
+            Add team member
           </Button>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-        <Input
-          placeholder="Search team member by name or email..."
-          className="h-8 pl-8 pr-8 text-xs border-border/50 bg-card shadow-none"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => setSearch("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-      </div>
+        }
+      />
 
       {/* Team Table Card */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
-        <div className="border-b border-border/40 px-4 py-2.5 flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-            Team Members ({loading ? "..." : filteredTeam.length})
-          </span>
-        </div>
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+        <ListToolbar summary={`${filteredTeam.length} ${filteredTeam.length === 1 ? "member" : "members"}`}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search by name or email" />
+        </ListToolbar>
         {loading ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-9 w-full rounded" />
@@ -165,7 +132,7 @@ export function UsersPageClient({ initialUsers }: { initialUsers: AdminUserItem[
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/30 border-b border-border/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Member</th>
                   <th className="px-4 py-2.5 font-medium">Role</th>
@@ -208,7 +175,7 @@ export function UsersPageClient({ initialUsers }: { initialUsers: AdminUserItem[
                             <div className="flex items-center gap-2">
                               <p className="font-medium text-foreground">{user.name}</p>
                               {isSelf && (
-                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-normal">
+                                <Badge variant="secondary" className="text-[11px] px-1.5 py-0 font-normal">
                                   You
                                 </Badge>
                               )}

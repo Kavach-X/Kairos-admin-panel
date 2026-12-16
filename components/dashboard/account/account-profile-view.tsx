@@ -19,9 +19,8 @@ import {
   ShieldCheck,
   Mail,
   Phone,
-} from "lucide-react";
+} from "@/components/icons";
 import {
-  getMeAction,
   updateMeAction,
   sendEmailOtpAction,
   verifyEmailOtpAction,
@@ -325,7 +324,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
       {/* Minimal Header */}
       <div className="flex flex-col gap-1 pb-1">
         <h1 className="text-lg font-semibold tracking-tight text-foreground">
-          Account Profile
+          My account
         </h1>
         <p className="text-xs text-muted-foreground">
           Manage your personal credentials, contact channels, and console security
@@ -333,13 +332,13 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
       </div>
 
       {/* Flat Unified Settings Container */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card shadow-none divide-y divide-border/40">
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card divide-y divide-border/40">
         
         {/* ROW 1: Profile Photo */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 items-start">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-foreground">Profile Photo</h2>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[12px] text-muted-foreground leading-relaxed">
               Your avatar displayed in the console header and audit trails
             </p>
           </div>
@@ -394,7 +393,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                   </Button>
                 )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[12px] text-muted-foreground">
                 Supported formats: JPG, PNG, WebP or AVIF (max 10 MB).
               </p>
             </div>
@@ -405,7 +404,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 items-start">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-foreground">Display Name</h2>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[12px] text-muted-foreground leading-relaxed">
               Your full name associated with platform actions
             </p>
           </div>
@@ -438,7 +437,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 items-start">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-foreground">Email Address</h2>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[12px] text-muted-foreground leading-relaxed">
               Primary email used for sign-in and security notifications
             </p>
           </div>
@@ -451,12 +450,12 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                   </span>
                   {user.email && (
                     user.emailVerified ? (
-                      <Badge variant="outline" className="text-[10px] text-emerald-600 bg-emerald-500/10 border-emerald-500/20 font-normal gap-1 py-0 h-5">
+                      <Badge variant="outline" className="text-[11px] text-emerald-600 bg-emerald-500/10 border-emerald-500/20 font-normal gap-1 py-0 h-5">
                         <CheckCircle2 className="size-3" />
                         Verified
                       </Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[10px] text-amber-600 bg-amber-500/10 border-amber-500/20 font-normal py-0 h-5">
+                      <Badge variant="outline" className="text-[11px] text-amber-600 bg-amber-500/10 border-amber-500/20 font-normal py-0 h-5">
                         Unverified
                       </Badge>
                     )
@@ -498,7 +497,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                 {!emailOtpSent ? (
                   <form onSubmit={handleSendEmailOtp} className="space-y-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-foreground">
+                      <label className="text-[12px] font-medium text-foreground">
                         New Email Address
                       </label>
                       <Input
@@ -538,14 +537,14 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                 ) : (
                   <form onSubmit={handleVerifyEmailOtp} className="space-y-2.5">
                     <div className="space-y-1">
-                      <div className="flex justify-between items-center text-[11px]">
+                      <div className="flex justify-between items-center text-[12px]">
                         <span className="text-foreground">
                           Enter 6-digit code sent to <strong className="font-mono text-foreground">{newEmail}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => setEmailOtpSent(false)}
-                          className="text-primary hover:underline text-[11px]"
+                          className="text-primary hover:underline text-[12px]"
                         >
                           Change email
                         </button>
@@ -601,7 +600,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 items-start">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-foreground">Mobile Number</h2>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[12px] text-muted-foreground leading-relaxed">
               Used for SMS OTP authentication and critical operational alerts
             </p>
           </div>
@@ -615,12 +614,12 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                         {user.phoneNumber}
                       </span>
                       {user.phoneNumberVerified ? (
-                        <Badge variant="outline" className="text-[10px] text-emerald-600 bg-emerald-500/10 border-emerald-500/20 font-normal gap-1 py-0 h-5">
+                        <Badge variant="outline" className="text-[11px] text-emerald-600 bg-emerald-500/10 border-emerald-500/20 font-normal gap-1 py-0 h-5">
                           <CheckCircle2 className="size-3" />
                           Verified
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[10px] text-amber-600 bg-amber-500/10 border-amber-500/20 font-normal py-0 h-5">
+                        <Badge variant="outline" className="text-[11px] text-amber-600 bg-amber-500/10 border-amber-500/20 font-normal py-0 h-5">
                           Unverified
                         </Badge>
                       )}
@@ -667,7 +666,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                 {!phoneOtpSent ? (
                   <form onSubmit={handleSendPhoneOtp} className="space-y-2.5">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-medium text-foreground">
+                      <label className="text-[12px] font-medium text-foreground">
                         Mobile Phone Number (E.164 Format)
                       </label>
                       <Input
@@ -678,7 +677,7 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                         placeholder="+919876543210"
                         className="h-8 text-xs font-mono bg-background border-border/50 shadow-none"
                       />
-                      <p className="text-[11px] text-muted-foreground pt-0.5">
+                      <p className="text-[12px] text-muted-foreground pt-0.5">
                         Include country code, e.g. <span className="font-mono text-foreground">+919876543210</span>. A 6-digit SMS OTP will be dispatched.
                       </p>
                     </div>
@@ -710,14 +709,14 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                 ) : (
                   <form onSubmit={handleVerifyPhoneOtp} className="space-y-2.5">
                     <div className="space-y-1">
-                      <div className="flex justify-between items-center text-[11px]">
+                      <div className="flex justify-between items-center text-[12px]">
                         <span className="text-foreground">
                           SMS OTP dispatched to <strong className="font-mono text-foreground">{newPhone}</strong>
                         </span>
                         <button
                           type="button"
                           onClick={() => setPhoneOtpSent(false)}
-                          className="text-primary hover:underline text-[11px]"
+                          className="text-primary hover:underline text-[12px]"
                         >
                           Change number
                         </button>
@@ -773,24 +772,24 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-5 items-start">
           <div className="space-y-1">
             <h2 className="text-xs font-semibold text-foreground">Console Access & Role</h2>
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[12px] text-muted-foreground leading-relaxed">
               Permissions and workspace attribution assigned to your account
             </p>
           </div>
           <div className="md:col-span-2 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg text-xs">
               <div className="p-2.5 rounded border border-border/40 bg-muted/10 space-y-1">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Platform Role</span>
+                <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Platform Role</span>
                 <div className="flex items-center gap-1.5 pt-0.5">
                   <ShieldCheck className="size-3.5 text-primary" />
-                  <Badge variant="outline" className="font-mono text-[10px] font-normal uppercase py-0">
+                  <Badge variant="outline" className="font-mono text-[11px] font-normal uppercase py-0">
                     {user.role || "SUPER_ADMIN"}
                   </Badge>
                 </div>
               </div>
 
               <div className="p-2.5 rounded border border-border/40 bg-muted/10 space-y-1">
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Member Since</span>
+                <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Member Since</span>
                 <p className="font-mono text-xs text-foreground pt-0.5">
                   {memberSince}
                 </p>
@@ -798,8 +797,8 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
 
               <div className="sm:col-span-2 p-2.5 rounded border border-border/40 bg-muted/10 flex items-center justify-between">
                 <div className="space-y-0.5 min-w-0 pr-2">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Unique Identity ID</span>
-                  <p className="font-mono text-[11px] text-muted-foreground truncate">
+                  <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">Unique Identity ID</span>
+                  <p className="font-mono text-[12px] text-muted-foreground truncate">
                     {user.id || "N/A"}
                   </p>
                 </div>
@@ -813,12 +812,12 @@ export function AccountProfileView({ initialUser }: AccountProfileViewProps) {
                   {copiedId ? (
                     <>
                       <Check className="size-3 text-emerald-600" />
-                      <span className="text-[11px] text-emerald-600">Copied</span>
+                      <span className="text-[12px] text-emerald-600">Copied</span>
                     </>
                   ) : (
                     <>
                       <Copy className="size-3" />
-                      <span className="text-[11px]">Copy</span>
+                      <span className="text-[12px]">Copy</span>
                     </>
                   )}
                 </Button>

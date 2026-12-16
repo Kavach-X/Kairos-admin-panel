@@ -73,7 +73,7 @@ export function DetectionTimeline({
             {words}
             {state === "stopped" && <StatusDot status="crit" />}
           </span>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[12px] text-muted-foreground">
             {pct !== null
               ? `Detecting for ${running} of ${counted} hours with a camera (${pct}%)`
               : "No camera was configured in this range"}
@@ -88,7 +88,7 @@ export function DetectionTimeline({
               return (
                 <div
                   key={`gap-${i}`}
-                  className="flex flex-none cursor-pointer items-center whitespace-nowrap px-2 text-[10px] text-muted-foreground"
+                  className="flex flex-none cursor-pointer items-center whitespace-nowrap px-2 text-[11px] text-muted-foreground"
                   onPointerEnter={(e) => enter(i, e.currentTarget)}
                 >
                   {c.label}
@@ -112,7 +112,7 @@ export function DetectionTimeline({
           <div className={`flex h-3 items-end ${gapClass}`} aria-hidden>
             {cells.map((c, i) =>
               c.kind === "gap" ? (
-                <div key={`cg-${i}`} className="invisible flex-none whitespace-nowrap px-2 text-[10px]">
+                <div key={`cg-${i}`} className="invisible flex-none whitespace-nowrap px-2 text-[11px]">
                   {c.label}
                 </div>
               ) : (
@@ -160,7 +160,7 @@ export function DetectionTimeline({
           ))}
         </ul>
       )}
-      <span className="text-[11px] text-muted-foreground">
+      <span className="text-[12px] text-muted-foreground">
         One status per hour{maxCameras > 0 ? ", lower line = cameras configured" : ""}
       </span>
     </div>

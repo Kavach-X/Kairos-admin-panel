@@ -24,7 +24,7 @@ import {
   ClipboardList,
   ChevronDown,
   ChevronRight,
-} from "lucide-react";
+} from "@/components/icons";
 import type { DeviceModel, FactoryRegisterPayload, DeviceRegisterToken } from "@/lib/types";
 import {
   factoryRegisterDeviceAction,
@@ -491,7 +491,7 @@ KAIROS_MODEL_CODE="${modelCode}"
                 <button
                   type="button"
                   onClick={() => setRawSecret(generateSecret())}
-                  className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1"
+                  className="text-[12px] text-muted-foreground hover:text-foreground flex items-center gap-1"
                 >
                   <RefreshCw className="h-3 w-3" />
                   Generate New
@@ -567,7 +567,7 @@ KAIROS_MODEL_CODE="${modelCode}"
               <button
                 type="button"
                 onClick={() => setShowAdvanced((v) => !v)}
-                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground self-start"
+                className="flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground self-start"
               >
                 {showAdvanced ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                 Advanced Hardware Info (Optional)

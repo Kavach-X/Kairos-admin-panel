@@ -3,14 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Banknote, CheckCircle2, Copy, Landmark, Loader2, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Banknote, CheckCircle2, Copy, Landmark, Loader2, ShieldAlert } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import {
   approveWithdrawalAction,
   getBankDetailsAction,
@@ -75,16 +75,16 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
         All vendor payments
       </Link>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-mono text-lg font-semibold tracking-tight text-foreground">{w.withdrawalNumber}</h1>
-            <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+            <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
               {badge.label}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            <Link href={`/dashboard/finance/vendors/${w.vendorAccountId}`} className="font-medium text-foreground hover:underline">
+            <Link href={`/dashboard/vendors/${w.vendorAccountId}?tab=money`} className="font-medium text-foreground hover:underline">
               {w.vendorName}
             </Link>{" "}
             asked on {formatDate(w.requestedAt)} to withdraw {formatRupees(w.netPaise)}
@@ -132,12 +132,12 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile label="Commission and bonus" value={formatRupees(gross)} note="All-in, before TDS" info="The agreed commission and bonus. For a GST-registered vendor their GST is inside this amount." />
-        <StatTile label="Of which GST" value={gst ? formatRupees(gst) : "-"} note={gst ? "Inside the amount" : "Vendor is not GST-registered"} />
+        <StatTile label="Of which GST" value={gst ? formatRupees(gst) : "-"} note={gst ? "Inside the amount" : "Made before the GST split"} />
         <StatTile label="TDS deducted" value={tds ? `-${formatRupees(tds)}` : "-"} note="Already deducted at settlement" />
         <StatTile label="To pay" value={formatRupees(w.netPaise)} note="Commission - TDS" />
-      </div>
+      </StatGroup>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="Where it is paid" subtitle="Fixed when the withdrawal is approved.">
@@ -155,7 +155,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
               <dd className="text-foreground">
                 {w.payoutAccount.verifiedName ?? "-"}
                 {w.payoutAccount.nameMatches === false && (
-                  <Badge variant="warning" className="ml-2 px-1.5 py-0 text-[10px]">
+                  <Badge variant="warning" className="ml-2 px-1.5 py-0 text-[11px]">
                     Differs from the holder name
                   </Badge>
                 )}
@@ -219,7 +219,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
                     <Link href={`/dashboard/finance/payouts/${x.id}`} className="font-mono font-medium text-foreground hover:underline">
                       {x.statementNumber}
                     </Link>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">Up to {formatDate(x.periodEnd)}</p>
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">Up to {formatDate(x.periodEnd)}</p>
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{formatRupees(x.grossPaise)}</td>
                   <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{x.gstPaise ? `+${formatRupees(x.gstPaise)}` : "-"}</td>
@@ -378,7 +378,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
       <div className="min-w-0">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
+        <p className="text-[12px] text-muted-foreground">{label}</p>
         <p className="truncate font-mono text-xs text-foreground">{value}</p>
       </div>
       <Button

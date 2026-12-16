@@ -3,12 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { cancelPayoutAction } from "@/lib/actions/finance.actions";
 import type { PayoutStatementDetail } from "@/lib/finance-types";
 import { CommissionDocumentDialog } from "./commission-document-dialog";
@@ -32,23 +32,23 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
         All vendor payments
       </Link>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-mono text-lg font-semibold tracking-tight text-foreground">{s.statementNumber}</h1>
-            <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+            <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
               {badge.label}
             </Badge>
             {wBadge && s.withdrawalId && (
               <Link href={`/dashboard/finance/payouts/withdrawals/${s.withdrawalId}`}>
-                <Badge variant={wBadge.variant} className="px-1.5 py-0 text-[10px]">
+                <Badge variant={wBadge.variant} className="px-1.5 py-0 text-[11px]">
                   In {s.withdrawalNumber}: {wBadge.label}
                 </Badge>
               </Link>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            <Link href={`/dashboard/finance/vendors/${s.vendorAccountId}`} className="font-medium text-foreground hover:underline">
+            <Link href={`/dashboard/vendors/${s.vendorAccountId}?tab=money`} className="font-medium text-foreground hover:underline">
               {s.vendorName}
             </Link>{" "}
             · everything released up to {formatDate(s.periodEnd)} · {s.entryCount} entr{s.entryCount === 1 ? "y" : "ies"}
@@ -62,12 +62,12 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
       </div>
       <ErrorBox message={error} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile label="Commission and bonus" value={formatRupees(s.grossPaise)} note="All-in, before TDS" info="The agreed commission and bonus. For a GST-registered vendor their GST is inside this amount." />
-        <StatTile label="Of which GST" value={s.gstPaise ? formatRupees(s.gstPaise) : "-"} note={s.vendorGstin ? `${s.commissionGstRatePercent ?? 0}% inside the amount · ${formatRupees(s.taxablePaise)} without GST` : "Vendor is not GST-registered"} />
+        <StatTile label="Of which GST" value={s.gstPaise ? formatRupees(s.gstPaise) : "-"} note={s.gstPaise ? `${s.commissionGstRatePercent ?? 0}% inside the amount · ${formatRupees(s.taxablePaise)} without GST` : "Made before the GST split"} />
         <StatTile label="TDS deducted" value={s.tdsPaise ? `-${formatRupees(s.tdsPaise)}` : "-"} note={s.tdsSection ? `Section ${s.tdsSection} · on ${formatRupees(s.taxablePaise)}` : undefined} info="TDS is worked out on the amount without GST." />
         <StatTile label="Net (withdrawable)" value={formatRupees(s.netPaise)} note="Commission - TDS" />
-      </div>
+      </StatGroup>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="How the amount was worked out" subtitle="Kept exactly as it was when the statement was made, even if settings change later.">
@@ -128,7 +128,7 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
               {s.entries.map((e) => (
                 <tr key={e.id}>
                   <td className="px-4 py-3">
-                    <Badge variant={e.kind === "BONUS" ? "info" : "secondary"} className="px-1.5 py-0 text-[10px]">
+                    <Badge variant={e.kind === "BONUS" ? "info" : "secondary"} className="px-1.5 py-0 text-[11px]">
                       {e.kind === "BONUS" ? "Bonus" : "Commission"}
                     </Badge>
                   </td>

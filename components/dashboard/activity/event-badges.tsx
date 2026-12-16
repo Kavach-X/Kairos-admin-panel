@@ -24,7 +24,7 @@ const STATUS: Record<EventIncidentStatus, { label: string; className: string }> 
 export function ThreatBadge({ level }: { level?: EventThreatLevel | null }) {
   const t = THREAT[level ?? "NONE"] ?? THREAT.NONE;
   return (
-    <Badge variant={t.variant} className="px-1.5 py-0 text-[10px]">
+    <Badge variant={t.variant} className="px-1.5 py-0 text-[11px]">
       {t.label}
     </Badge>
   );
@@ -33,7 +33,7 @@ export function ThreatBadge({ level }: { level?: EventThreatLevel | null }) {
 export function EventStatusBadge({ status }: { status?: EventIncidentStatus | null }) {
   const s = STATUS[status ?? "RECORDED"] ?? { label: String(status).replace(/_/g, " "), className: "" };
   return (
-    <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${s.className}`}>
+    <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${s.className}`}>
       {s.label}
     </Badge>
   );

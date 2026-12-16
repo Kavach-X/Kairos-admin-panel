@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Activity, AlertTriangle, ArrowLeft, Calendar, CheckCircle2, HardDrive, Loader2, Mail, Phone, RefreshCw, Ticket, User, Video } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeft, Calendar, CheckCircle2, HardDrive, Loader2, Mail, Phone, RefreshCw, Ticket, User, Video } from "@/components/icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,9 +12,10 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { cn } from "@/lib/utils";
 import { getCustomerByIdAction, updateCustomerStatusAction, reassignCustomerVendorAction } from "@/lib/actions/customer.actions";
 import { getVendorsListAction } from "@/lib/actions/device.actions";
-import type { CustomerDetail } from "@/lib/types";
+import type { CustomerDetail, SubscriptionRow } from "@/lib/types";
+import { SetupChecklist, type SetupStep } from "@/components/dashboard/setup-checklist";
 import { StatusTabs, EmptyTableRow } from "@/components/dashboard/list-page";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { CardShell } from "@/components/dashboard/analytics/viz";
 import { DetailHeader, Facts, SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
@@ -29,13 +30,15 @@ type Tab = "devices" | "cameras" | "tickets" | "payments" | "account";
 export interface CustomerDetailInitial {
   customer: CustomerDetail | null;
   error: string | null;
+  /** Facts for the setup checklist. Null when they could not be loaded, then the checklist is hidden. */
+  setup?: { hasBilling: boolean; subscriptions: SubscriptionRow[] } | null;
 }
 
 function Verified({ ok }: { ok: boolean }) {
   return ok ? (
     <CheckCircle2 className="inline size-3.5 text-emerald-500" aria-label="Verified" />
   ) : (
-    <span className="text-[10px] text-muted-foreground">unverified</span>
+    <span className="text-[11px] text-muted-foreground">unverified</span>
   );
 }
 
@@ -127,6 +130,34 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
   const isActive = customer.status === "ACTIVE";
   const stats = customer.stats;
   const cameras = customer.devices.flatMap((d) => (d.cameras || []).map((c) => ({ ...c, device: d })));
+  const liveSubs = initial.setup?.subscriptions.filter((s) => s.status === "ACTIVE" || s.status === "GRACE") ?? [];
+  // A customer works fully when a box is at their site, installed, and paid for. The checklist shows what is still missing, in order.
+  const setupSteps: SetupStep[] | null = initial.setup
+    ? [
+        {
+          label: "Edge box assigned",
+          done: customer.devices.length > 0,
+          hint: "Ship a box from the warehouse to this customer, or through their vendor.",
+          action: { label: "Go to Devices", href: "/dashboard/devices" },
+        },
+        {
+          label: "Box installed",
+          done: stats.installedBoxes > 0,
+          hint: "The vendor or a technician installs it at the site and connects the cameras.",
+        },
+        {
+          label: "Billing details",
+          done: initial.setup.hasBilling,
+          hint: "Legal name and state, needed for GST invoices. Asked for when the first subscription is created, or the customer adds them in their app.",
+        },
+        {
+          label: "Subscription live",
+          done: liveSubs.length > 0,
+          hint: "Without a live subscription the cameras are not monitored.",
+          action: { label: "Create a subscription", href: `/dashboard/subscriptions?new=1&q=${encodeURIComponent(customer.name)}` },
+        },
+      ]
+    : null;
   const openDevice = (id: string) => router.push(`/dashboard/devices/${encodeURIComponent(id)}`);
 
   return (
@@ -135,7 +166,7 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
         back={{ href: "/dashboard/customers", label: "Customers" }}
         title={customer.name}
         badges={
-          <Badge variant={isActive ? "success" : "destructive"} className="px-1.5 py-0 text-[10px]">
+          <Badge variant={isActive ? "success" : "destructive"} className="px-1.5 py-0 text-[11px]">
             {isActive ? "Active" : customer.status.charAt(0) + customer.status.slice(1).toLowerCase()}
           </Badge>
         }
@@ -191,7 +222,9 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {setupSteps && <SetupChecklist title="Customer setup" steps={setupSteps} />}
+
+      <StatGroup>
         <StatTile
           label="Edge boxes installed"
           value={String(stats.installedBoxes)}
@@ -210,7 +243,7 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
           note={`of ${stats.totalTickets}`}
           info="Support tickets still open, out of all tickets this customer has raised."
         />
-      </div>
+      </StatGroup>
 
       <StatusTabs<Tab>
         label="Customer sections"
@@ -258,7 +291,7 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
                         </td>
                         <td className="px-4 py-3 text-foreground">{dev.model?.name || dev.modelCode}</td>
                         <td className="px-4 py-3">
-                          <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${status.className}`}>
+                          <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${status.className}`}>
                             {status.label}
                           </Badge>
                         </td>
@@ -327,19 +360,19 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
                     >
                       <td className="max-w-md px-4 py-3">
                         <span className="block truncate font-medium text-foreground">{t.title}</span>
-                        <span className="block truncate text-[11px] text-muted-foreground">{t.description}</span>
+                        <span className="block truncate text-[12px] text-muted-foreground">{t.description}</span>
                       </td>
                       <td className="px-4 py-3">
                         <Badge
                           variant={t.priority === "URGENT" || t.priority === "HIGH" ? "destructive" : "outline"}
-                          className="px-1.5 py-0 text-[10px]"
+                          className="px-1.5 py-0 text-[11px]"
                         >
                           {t.priority.charAt(0) + t.priority.slice(1).toLowerCase()}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-foreground">{t.assignedVendor?.name || <span className="text-muted-foreground">—</span>}</td>
                       <td className="px-4 py-3">
-                        <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                        <Badge variant="outline" className="px-1.5 py-0 text-[11px]">
                           {t.status.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
                         </Badge>
                       </td>
@@ -355,7 +388,7 @@ export function CustomerDetailClient({ initial }: { initial: CustomerDetailIniti
         </div>
       )}
 
-      {activeTab === "payments" && <CustomerPaymentsView customerId={customer.id} />}
+      {activeTab === "payments" && <CustomerPaymentsView customerId={customer.id} customerName={customer.name} />}
 
       {activeTab === "account" && (
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
@@ -447,7 +480,7 @@ export function CameraRow({ cam, deviceId }: { cam: CameraItem; deviceId?: strin
   return (
     <tr>
       <td className="px-4 py-3">
-        <span className="mr-2 rounded border border-border/60 px-1 font-mono text-[10px] text-muted-foreground">CH {cam.channelNumber}</span>
+        <span className="mr-2 rounded border border-border/60 px-1 font-mono text-[11px] text-muted-foreground">CH {cam.channelNumber}</span>
         <span className="font-medium text-foreground">{cam.name}</span>
       </td>
       {deviceId !== undefined && (
@@ -457,7 +490,7 @@ export function CameraRow({ cam, deviceId }: { cam: CameraItem; deviceId?: strin
           </Link>
         </td>
       )}
-      <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" title={cam.rtspPath || undefined}>
+      <td className="px-4 py-3 font-mono text-[12px] text-muted-foreground" title={cam.rtspPath || undefined}>
         {cam.ipAddress ? `${cam.ipAddress}${cam.port ? `:${cam.port}` : ""}` : "—"}
       </td>
       <td className="px-4 py-3">

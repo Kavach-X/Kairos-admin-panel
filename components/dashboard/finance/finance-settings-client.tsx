@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, Loader2 } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import type { GstState } from "@/lib/types";
 import { ErrorBox, Field, SELECT_CLASS, SectionCard, TEXTAREA_CLASS, formatDate, inputDate, startOfIstDay } from "./finance-ui";
 import { TermsViewer } from "./terms-viewer";
 
-type Section = "company" | "numbering" | "terms" | "payouts" | "golive";
+type Section = "company" | "numbering" | "terms" | "payouts" | "manual" | "golive";
 
 export function FinanceSettingsClient({ config: initialConfig, terms: initialTerms, states }: { config: FinanceConfig | null; terms: TermsList | null; states: GstState[] }) {
   const [config, setConfig] = React.useState(initialConfig);
@@ -32,6 +32,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
     { key: "numbering", title: "Numbering and rules", text: "Prefix, SAC code, go-live date, hold and validity", done: !!config.invoiceSacCode && !!config.invoiceNumberPrefix && !!config.invoicingStartsAt },
     { key: "terms", title: "Commission terms", text: "The text vendors accept", done: !!terms?.current },
     { key: "payouts", title: "Payouts and tax", text: "TDS, GST and minimum withdrawal. Needed before the first settlement", done: config.payoutReady, optional: true },
+    { key: "manual", title: "Manual invoices", text: "Back-dating limit, GST rates and defaults for one-time invoices", done: false, optional: true },
     { key: "golive", title: "Going live", text: "Referrals for existing customers", done: false, optional: true },
   ];
   const required = steps.filter((x) => !x.optional);
@@ -41,7 +42,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
     <div className="flex flex-col gap-4">
       <PageHeader title="Finance settings" subtitle="Set these up once. Invoices start being written when the first three are done." />
 
-      <div className="rounded-lg border border-border/60 bg-card p-3">
+      <div className="rounded-lg border border-border/80 bg-card p-3">
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-foreground">
             Setup: {doneCount} of {required.length} done
@@ -51,7 +52,7 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
             <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(doneCount / required.length) * 100}%` }} />
           </div>
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           {steps.map((st, i) => {
             const active = section === st.key;
             return (
@@ -68,14 +69,14 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
                     {i + 1}. {st.title}
                     {st.optional && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}
                   </span>
-                  <span className="block text-[11px] text-muted-foreground">{st.text}</span>
+                  <span className="block text-[12px] text-muted-foreground">{st.text}</span>
                 </span>
               </button>
             );
           })}
         </div>
         {!config.invoicingReady && config.missing.length > 0 && (
-          <p className="mt-3 text-[11px] text-muted-foreground">Still missing: {config.missing.join(" · ")}</p>
+          <p className="mt-3 text-[12px] text-muted-foreground">Still missing: {config.missing.join(" · ")}</p>
         )}
       </div>
 
@@ -83,8 +84,107 @@ export function FinanceSettingsClient({ config: initialConfig, terms: initialTer
       {section === "numbering" && <SettingsForm config={config} onSaved={setConfig} />}
       {section === "terms" && <TermsSection terms={terms} onPublished={(t) => setTerms(t)} />}
       {section === "payouts" && <PayoutSettingsForm config={config} onSaved={setConfig} />}
+      {section === "manual" && <ManualInvoiceSettingsForm config={config} onSaved={setConfig} />}
       {section === "golive" && <GoLiveTools />}
     </div>
+  );
+}
+
+// ─── Manual invoices ─────────────────────────────────────────
+
+const ALL_RATES = [0, 5, 12, 18, 28];
+
+function ManualInvoiceSettingsForm({ config, onSaved }: { config: FinanceConfig; onSaved: (c: FinanceConfig) => void }) {
+  const m = config.manualInvoice;
+  const [backdate, setBackdate] = React.useState(String(m.backdateDays));
+  const [rates, setRates] = React.useState<number[]>(m.gstRates);
+  const [defaultRate, setDefaultRate] = React.useState(String(m.defaultGstRate));
+  const [hsn, setHsn] = React.useState(m.defaultHsn ?? "");
+  const [dueDays, setDueDays] = React.useState(m.dueDays === null ? "" : String(m.dueDays));
+  const [includeGst, setIncludeGst] = React.useState(m.pricesIncludeGst);
+  const [note, setNote] = React.useState(m.paymentNote ?? "");
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const toggle = (r: number) => setRates((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r].sort((a, b) => a - b)));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const days = Number(backdate);
+    if (!Number.isInteger(days) || days < 0 || days > 90) return setError("Back-dating must be a whole number from 0 to 90 days.");
+    if (rates.length === 0) return setError("Allow at least one GST rate.");
+    if (!rates.includes(Number(defaultRate))) return setError("The default GST rate must be one of the allowed rates.");
+    setSaving(true);
+    const res = await updateFinanceSettingsAction({
+      manualInvoiceBackdateDays: days,
+      manualInvoiceGstRates: rates,
+      manualInvoiceDefaultGstRate: Number(defaultRate),
+      manualInvoiceDefaultHsn: hsn.trim() || null,
+      manualInvoiceDueDays: dueDays === "" ? null : Math.round(Number(dueDays)),
+      manualInvoicePricesIncludeGst: includeGst,
+      manualInvoicePaymentNote: note.trim() || null,
+    });
+    setSaving(false);
+    if (res.success && res.data) {
+      onSaved(res.data);
+      toast.success("Manual invoice settings saved");
+    } else setError(res.error || "Could not save");
+  };
+
+  return (
+    <SectionCard title="Manual invoices" subtitle="How one-time invoices (a device sold once, a security deposit, a service) behave. These are rules, not suggestions: the server refuses anything outside them. Invoices already issued are never changed.">
+      <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
+        <Field label="How far back an invoice may be dated (days)" hint="0 means today only. The most you can set is 90. An invoice can never be dated in the future or in an earlier financial year (that year's GST returns are already filed).">
+          <Input type="number" min={0} max={90} step={1} value={backdate} onChange={(e) => setBackdate(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="GST rates you can choose" hint="Untick the rates you never use, so they cannot be picked by mistake. A security deposit is always 0%.">
+          <div className="flex flex-wrap gap-3 pt-1">
+            {ALL_RATES.map((r) => (
+              <label key={r} className="flex items-center gap-1.5 text-xs">
+                <input type="checkbox" checked={rates.includes(r)} onChange={() => toggle(r)} className="size-3.5" />
+                {r}%
+              </label>
+            ))}
+          </div>
+        </Field>
+        <Field label="Default GST rate" hint="Filled in on new items. 18% is usual for hardware and services.">
+          <select className={SELECT_CLASS} value={defaultRate} onChange={(e) => setDefaultRate(e.target.value)}>
+            {ALL_RATES.filter((r) => rates.includes(r)).map((r) => (
+              <option key={r} value={r}>
+                {r}%
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Default HSN for hardware" hint="Optional. 4 to 8 digits, filled in on hardware items. Ask your CA for the code for your device.">
+          <Input value={hsn} onChange={(e) => setHsn(e.target.value.replace(/\D/g, ""))} maxLength={8} className="font-mono text-xs" />
+        </Field>
+        <Field label="Payment due after (days)" hint="Optional. The due date printed when you do not pick one. Empty means no due date.">
+          <Input type="number" min={0} max={365} step={1} value={dueDays} onChange={(e) => setDueDays(e.target.value)} className="text-xs" />
+        </Field>
+        <Field label="Prices you type" hint="The starting choice on the form. You can still change it per invoice.">
+          <select className={SELECT_CLASS} value={includeGst ? "in" : "ex"} onChange={(e) => setIncludeGst(e.target.value === "in")}>
+            <option value="ex">Without GST (GST added on top)</option>
+            <option value="in">With GST (GST is inside)</option>
+          </select>
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="How to pay (optional)" hint="For example your bank or UPI details. Printed only on invoices that are not paid yet, so it is only useful when you issue an invoice first and the customer pays later. Leave it empty if you always collect payment before invoicing. Subscriptions are paid in the app and never show this.">
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} className={TEXTAREA_CLASS} />
+          </Field>
+        </div>
+        <div className="flex items-end justify-end gap-2 sm:col-span-2">
+          <Button type="submit" size="sm" disabled={saving} className="h-8 gap-1.5 text-xs font-normal">
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
+            Save manual invoice settings
+          </Button>
+        </div>
+        <div className="sm:col-span-2">
+          <ErrorBox message={error} />
+        </div>
+      </form>
+    </SectionCard>
   );
 }
 
@@ -207,7 +307,7 @@ function SettingsForm({ config, onSaved }: { config: FinanceConfig; onSaved: (c:
           <Input type="number" min={0} max={90} value={hold} onChange={(e) => setHold(e.target.value)} className="text-xs" />
         </Field>
         <div className="flex items-end justify-between gap-2 sm:col-span-2">
-          <p className="text-[11px] text-muted-foreground">{config.invoicingStartsAt ? `Invoicing starts ${formatDate(config.invoicingStartsAt)}.` : "Invoicing start date is not set."}</p>
+          <p className="text-[12px] text-muted-foreground">{config.invoicingStartsAt ? `Invoicing starts ${formatDate(config.invoicingStartsAt)}.` : "Invoicing start date is not set."}</p>
           <Button type="submit" size="sm" disabled={saving} className="h-8 gap-1.5 text-xs font-normal">
             {saving && <Loader2 className="size-3.5 animate-spin" />}
             Save settings
@@ -262,7 +362,7 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
     <SectionCard title="Payouts and tax" subtitle="Used when commission is settled each month. Each statement keeps the values it was made with, so changing them later never changes an old statement.">
       <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-foreground sm:col-span-2">
-          Nothing here is assumed. Ask your CA for the TDS section, rates and yearly limit, for the GST rate inside vendor commission, and for the SAC code of the commission invoice, then enter them. The monthly settlement does not run until the first five are set.
+          Nothing here is assumed. Ask your CA for the TDS section, rates and yearly limit, for the GST rate inside vendor commission, and for the SAC code of the commission invoice, then enter them. The monthly settlement does not run until the first six are set.
           {!config.payoutReady && config.payoutMissing.length > 0 && <span className="mt-1 block text-muted-foreground">Still missing: {config.payoutMissing.join(" · ")}</span>}
         </div>
         <Field label="Minimum withdrawal (₹)" hint="The smallest amount a vendor can ask to take out. Settlements happen whatever the amount, because tax cannot wait.">
@@ -280,7 +380,7 @@ function PayoutSettingsForm({ config, onSaved }: { config: FinanceConfig; onSave
         <Field label="TDS yearly limit (₹)" hint="No TDS while a vendor's total for the financial year is at or under this. The statement that takes them over it deducts on the whole year so far.">
           <Input type="number" min={0} step="1" value={threshold} onChange={(e) => setThreshold(e.target.value)} className="text-xs" />
         </Field>
-        <Field label="GST inside vendor commission (%)" hint="The commission is all-in. For a vendor with a GSTIN this share of it is GST: 18% means the amount is split as amount / 1.18 plus GST. 0 to 28.">
+        <Field label="GST inside vendor commission (%)" hint="The commission is all-in for every vendor, registered or not: 18% means the amount is split as amount / 1.18 plus GST, and TDS is on the part without GST. Needed before any settlement. 0 to 28.">
           <Input type="number" min={0} max={28} step="1" value={gst} onChange={(e) => setGst(e.target.value)} className="text-xs" />
         </Field>
         <Field label="SAC code for commission invoices" hint="The service code printed on the tax invoices we prepare for GST-registered vendors, 4 to 8 digits. Ask your CA. Needed before such a vendor can be settled.">
@@ -337,7 +437,7 @@ function TermsSection({ terms, onPublished }: { terms: TermsList | null; onPubli
     <SectionCard title="Vendor commission terms" subtitle="The text vendors accept. Each publish is a new version; the newest is the current one and old versions are kept forever as proof. A new deal can only be approved after the vendor accepted the current version, and each deal records which version it was approved under. Publishing a new version does not stop deals that are already running.">
       <div className="mb-4 overflow-hidden rounded-md border border-border/50">
         <table className="w-full text-left text-xs">
-          <thead className="bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <thead className="bg-muted/30 text-[12px] uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-3 py-2 font-medium">Version</th>
               <th className="px-3 py-2 font-medium">Published</th>
@@ -356,7 +456,7 @@ function TermsSection({ terms, onPublished }: { terms: TermsList | null; onPubli
               terms.versions.map((v) => (
                 <tr key={v.version}>
                   <td className="px-3 py-2 font-mono">
-                    {v.version} {terms.current === v.version && <Badge variant="success" className="ml-1 px-1.5 py-0 text-[10px]">Current</Badge>}
+                    {v.version} {terms.current === v.version && <Badge variant="success" className="ml-1 px-1.5 py-0 text-[11px]">Current</Badge>}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{formatDate(v.publishedAt)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">

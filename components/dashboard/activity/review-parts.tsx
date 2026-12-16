@@ -13,7 +13,7 @@ import {
   Sparkles,
   Video,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   Dialog,
   DialogContent,
@@ -125,7 +125,7 @@ function toItems(event: RawEvent): AnalysisItem[] {
 }
 
 function StatusChip({ item }: { item: AnalysisItem }) {
-  const base = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold";
+  const base = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-semibold";
   if (item.aiStatus === "FAILED") {
     return (
       <span className={cn(base, "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400")}>
@@ -193,7 +193,7 @@ export function AiAnalysisSections({ event }: { event: RawEvent }) {
           {item.aiStatus === "COMPLETED" && item.objects.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {item.objects.map((obj, i) => (
-                <span key={i} className="rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 font-medium text-[11px] text-primary">
+                <span key={i} className="rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 font-medium text-[12px] text-primary">
                   {obj}
                 </span>
               ))}

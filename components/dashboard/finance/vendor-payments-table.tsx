@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, FileText, Receipt } from "lucide-react";
+import { ChevronRight, FileText, Receipt } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyTableRow } from "@/components/dashboard/list-page";
@@ -15,7 +15,8 @@ import { PAYMENT_STAGE, type PaymentRow } from "./payment-rows";
  * One row per payment to a vendor. Used on the Finance "Vendor payments" page (all vendors) and on a vendor's own profile.
  * Columns read left to right as the story of one month: which month, what we invoiced, what we owe, where it stands.
  */
-export function VendorPaymentsTable({ rows, showVendor, emptyHint }: { rows: PaymentRow[]; showVendor: boolean; emptyHint?: string }) {
+/** `toolbar`: tabs and search shown inside the same card, above the table. */
+export function VendorPaymentsTable({ rows, showVendor, emptyHint, toolbar }: { rows: PaymentRow[]; showVendor: boolean; emptyHint?: string; toolbar?: React.ReactNode }) {
   const [doc, setDoc] = React.useState<PaymentRow | null>(null);
   const live = rows.filter((r) => r.stage !== "CANCELLED");
   const sum = (pick: (r: PaymentRow) => number) => live.reduce((a, r) => a + pick(r), 0);
@@ -24,6 +25,7 @@ export function VendorPaymentsTable({ rows, showVendor, emptyHint }: { rows: Pay
   return (
     <>
       <div className={`${SURFACE} overflow-hidden`}>
+        {toolbar}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={THEAD}>
@@ -60,7 +62,7 @@ export function VendorPaymentsTable({ rows, showVendor, emptyHint }: { rows: Pay
                         <Link href={`/dashboard/finance/payouts/${s.id}`} className="font-medium text-foreground hover:underline">
                           Up to {formatDate(s.periodEnd)}
                         </Link>
-                        <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{s.statementNumber}</p>
+                        <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">{s.statementNumber}</p>
                       </td>
                       <td className="px-4 py-3">
                         {cancelled ? (
@@ -69,7 +71,7 @@ export function VendorPaymentsTable({ rows, showVendor, emptyHint }: { rows: Pay
                           <Button type="button" variant="ghost" size="xs" onClick={() => setDoc(r)} className="h-7 gap-1.5 px-1.5 font-normal">
                             <FileText className="size-3.5" />
                             <span className="font-mono">{s.invoiceNumber ?? "Statement"}</span>
-                            <span className="text-[10px] text-muted-foreground">{s.documentType === "TAX_INVOICE" ? "Tax invoice" : "Not a tax invoice"}</span>
+                            <span className="text-[11px] text-muted-foreground">{s.documentType === "TAX_INVOICE" ? "Tax invoice" : "Not a tax invoice"}</span>
                           </Button>
                         )}
                       </td>
@@ -79,17 +81,17 @@ export function VendorPaymentsTable({ rows, showVendor, emptyHint }: { rows: Pay
                       </td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">{formatRupees(s.netPaise)}</td>
                       <td className="px-4 py-3">
-                        <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+                        <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
                           {badge.label}
                         </Badge>
                         {r.stage === "PAID" && r.withdrawal && (
-                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 text-[12px] text-muted-foreground">
                             {formatDate(r.withdrawal.paidAt)}
                             {r.withdrawal.paymentMode ? ` · ${r.withdrawal.paymentMode}` : ""}
                             {r.withdrawal.paymentReference ? ` · ${r.withdrawal.paymentReference}` : ""}
                           </p>
                         )}
-                        {r.stage === "WAITING" && <p className="mt-0.5 text-[11px] text-muted-foreground">Withdrawable now</p>}
+                        {r.stage === "WAITING" && <p className="mt-0.5 text-[12px] text-muted-foreground">Withdrawable now</p>}
                       </td>
                       <td className="px-3 py-3 text-right">
                         <Link href={r.href} aria-label={`Open ${s.statementNumber}`} className="text-muted-foreground group-hover:text-foreground">

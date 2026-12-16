@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight, Store } from "lucide-react";
+import { ChevronRight, Store } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { EmptyTableRow, PageHeader, SearchBox, StatusTabs } from "@/components/dashboard/list-page";
+import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, ListToolbar } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import type { VendorFinanceRow } from "@/lib/finance-types";
 import { dealLine, formatDate, formatRupees } from "./finance-ui";
 
@@ -36,19 +36,19 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Vendors"
-        subtitle="Who is earning, who has a deal, and how their referrals are doing. Open a vendor to see where their money is, give or change a deal, and check their bank account. Amounts here are before tax."
-        actions={<SearchBox value={search} onChange={setSearch} placeholder="Search vendor or code..." className="w-64" />}
+        title="Commission & deals" count={vendors.length}
+        subtitle="What each vendor earns, and the deal they earn it under."
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile label="Vendors" value={String(vendors.length)} note={`${count("RUNNING")} with a running deal`} />
         <StatTile label="Total earned" value={formatRupees(total)} info="Commission and bonus earned by all vendors, before any tax deduction." />
         <StatTile label="Awaiting settlement" value={formatRupees(payable)} info="Past the hold period and not in a settlement statement yet, before tax. It is settled on the 1st of the month." />
         <StatTile label="Referrals converted" value={referred ? `${Math.round((converted / referred) * 100)}%` : "-"} note={`${converted} of ${referred}`} info="Referred customers who paid for a subscription in time." />
-      </div>
+      </StatGroup>
 
-      <StatusTabs<Tab>
+      <div className={`${SURFACE} overflow-hidden`}>
+        <ListToolbar tabs={<StatusTabs<Tab>
         label="Deal status"
         active={tab}
         onChange={setTab}
@@ -59,9 +59,9 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
           { value: "ENDED", label: "Deal ended", count: count("ENDED") },
           { value: "NONE", label: "No deal", count: count("NONE") },
         ]}
-      />
-
-      <div className={`${SURFACE} overflow-hidden`}>
+      />}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search vendor or code..." />
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={THEAD}>
@@ -86,28 +86,23 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
                   return (
                     <tr key={v.vendorAccountId} className="group hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <Link href={`/dashboard/finance/vendors/${v.vendorAccountId}`} className="font-medium text-foreground group-hover:underline">
+                        <Link href={`/dashboard/vendors/${v.vendorAccountId}?tab=money`} className="font-medium text-foreground group-hover:underline">
                           {v.companyName}
                         </Link>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
                           {v.vendorCode && <span className="font-mono">{v.vendorCode}</span>}
-                          {v.terms.currentVersion && (
-                            <Badge variant={v.terms.accepted ? "success" : "warning"} className="px-1.5 py-0 text-[10px]" title={v.terms.accepted ? `Accepted version ${v.terms.currentVersion} on ${formatDate(v.terms.acceptedAt)}` : `Has not accepted version ${v.terms.currentVersion}. A new deal cannot be approved until they do.`}>
-                              {v.terms.accepted ? `Terms v${v.terms.currentVersion} accepted` : "Terms not accepted"}
-                            </Badge>
-                          )}
                           {!v.eligible && (
-                            <Badge variant={v.verificationStatus === "REJECTED" ? "destructive" : "warning"} className="px-1.5 py-0 text-[10px]">
+                            <Badge variant={v.verificationStatus === "REJECTED" ? "destructive" : "warning"} className="px-1.5 py-0 text-[11px]">
                               {v.verificationStatus === "VERIFIED" ? "Account not active" : v.verificationStatus === "REJECTED" ? "Rejected" : "Not verified yet"}
                             </Badge>
                           )}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+                        <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
                           {badge.label}
                         </Badge>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-[12px] text-muted-foreground">
                           {v.deal.status === "NONE" ? "Earns nothing new" : dealLine(v.deal)}
                           {v.deal.status === "ENDED" && v.deal.endsAt ? ` · ended ${formatDate(v.deal.endsAt)}` : ""}
                           {v.deal.status === "WAITING" && v.deal.startsAt ? ` · from ${formatDate(v.deal.startsAt)}` : ""}
@@ -126,7 +121,7 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
                               <span style={{ width: `${(v.referrals.pending / refTotal) * 100}%`, background: "var(--viz-pending)" }} />
                               <span style={{ width: `${(v.referrals.expired / refTotal) * 100}%`, background: "var(--viz-false-alarm)" }} />
                             </div>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            <p className="mt-0.5 text-[12px] text-muted-foreground">
                               {v.referrals.successful} converted · {v.referrals.pending} pending · {v.referrals.expired} expired
                             </p>
                           </div>
@@ -134,7 +129,7 @@ export function FinanceVendorsClient({ vendors }: { vendors: VendorFinanceRow[] 
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{v.sales}</td>
                       <td className="px-3 py-3 text-right">
-                        <Link href={`/dashboard/finance/vendors/${v.vendorAccountId}`} aria-label={`Open ${v.companyName}`} className="text-muted-foreground group-hover:text-foreground">
+                        <Link href={`/dashboard/vendors/${v.vendorAccountId}?tab=money`} aria-label={`Open ${v.companyName}`} className="text-muted-foreground group-hover:text-foreground">
                           <ChevronRight className="size-4" />
                         </Link>
                       </td>

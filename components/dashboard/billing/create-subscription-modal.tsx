@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, Check, Copy, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, Copy, RefreshCw } from "@/components/icons";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -238,7 +238,7 @@ function Form({
           ) : (
             <p className="text-xs text-muted-foreground">No payment link was returned. Open the subscription and press Sync.</p>
           )}
-          <p className="text-[11px] text-muted-foreground">The customer also sees this link in their app while the payment is pending. It stops working after 7 days.</p>
+          <p className="text-[12px] text-muted-foreground">The customer also sees this link in their app while the payment is pending. It stops working after 7 days.</p>
         </div>
         <DialogFooter>
           <Button onClick={() => onOpenChange(false)}>Done</Button>
@@ -298,7 +298,7 @@ function Form({
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-medium">Cameras to pay for</label>
           <Input type="number" min={1} max={max ?? undefined} value={cameras} onChange={(e) => setCameras(e.target.value)} className="text-xs" required />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[12px] text-muted-foreground">
             The customer can use up to this many cameras{max !== null ? `. This device model supports at most ${max}` : ""}. They are billed for the full number every month.
           </p>
         </div>
@@ -309,7 +309,7 @@ function Form({
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium">Billing details</span>
               {billing && !editBilling && (
-                <button type="button" onClick={startEditBilling} className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+                <button type="button" onClick={startEditBilling} className="text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
                   Edit
                 </button>
               )}
@@ -317,7 +317,7 @@ function Form({
             {showBillingForm ? (
               <>
                 {billing === null && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[12px] text-muted-foreground">
                     This customer has no billing details yet. The state is needed for GST. Add a GSTIN only if the customer is a registered business (B2B).
                   </p>
                 )}
@@ -347,8 +347,8 @@ function Form({
               billing && (
                 <div className="text-xs">
                   {billing.legalName}, {billing.stateName ?? billing.stateCode}{" "}
-                  <span className="rounded border border-border/60 px-1 py-0 text-[10px] text-muted-foreground">{billing.customerType}</span>
-                  {billing.gstin && <span className="ml-1 font-mono text-[11px] text-muted-foreground">{billing.gstin}</span>}
+                  <span className="rounded border border-border/60 px-1 py-0 text-[11px] text-muted-foreground">{billing.customerType}</span>
+                  {billing.gstin && <span className="ml-1 font-mono text-[12px] text-muted-foreground">{billing.gstin}</span>}
                 </div>
               )
             )}
@@ -370,7 +370,7 @@ function Form({
               <span>{formatRupees(total)}</span>
             </div>
             {total > UPI_LIMIT_PAISE && (
-              <p className="mt-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+              <p className="mt-1.5 text-[12px] text-amber-700 dark:text-amber-400">
                 Above {formatRupees(UPI_LIMIT_PAISE)}: UPI AutoPay is not available, the customer must pay by card (and may need to approve each month).
               </p>
             )}

@@ -22,7 +22,7 @@ import {
   X,
   HardDrive,
   Package,
-} from "lucide-react";
+} from "@/components/icons";
 import type { Device } from "@/lib/types";
 import { dispatchToVendorAction, getVendorsListAction } from "@/lib/actions/device.actions";
 
@@ -198,7 +198,7 @@ export function DispatchVendorModal({
               <label className="text-xs font-medium text-foreground">
                 Devices to Dispatch ({selectedDevices.length}) <span className="text-destructive">*</span>
               </label>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 {eligibleDevices.length} available in warehouse
               </span>
             </div>
@@ -246,7 +246,7 @@ export function DispatchVendorModal({
                           <span className="font-mono font-medium text-foreground">
                             {device.device_id}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-[11px] text-muted-foreground">
                             {device.model?.name || device.modelCode} · {device.eth_mac}
                           </span>
                         </div>
@@ -254,7 +254,7 @@ export function DispatchVendorModal({
                           type="button"
                           size="sm"
                           variant="secondary"
-                          className="h-6 text-[11px] gap-1 px-2 shrink-0"
+                          className="h-6 text-[12px] gap-1 px-2 shrink-0"
                           onClick={() => handleAddDevice(device)}
                         >
                           <Plus className="h-3 w-3" />
@@ -285,10 +285,10 @@ export function DispatchVendorModal({
                       <span className="font-mono font-medium text-foreground">
                         {d.device_id}
                       </span>
-                      <Badge variant="outline" className="text-[10px] py-0 px-1 font-normal">
+                      <Badge variant="outline" className="text-[11px] py-0 px-1 font-normal">
                         {d.inventory_status}
                       </Badge>
-                      <span className="text-[10px] text-muted-foreground truncate hidden sm:inline">
+                      <span className="text-[11px] text-muted-foreground truncate hidden sm:inline">
                         {d.model?.name || d.modelCode}
                       </span>
                     </div>

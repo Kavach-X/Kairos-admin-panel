@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Building2, Camera, Clock, Cpu, ExternalLink, HardDrive, ImageOff, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { Building2, Camera, Clock, Cpu, ExternalLink, HardDrive, ImageOff, Send, ShieldAlert, Sparkles } from "@/components/icons";
 import { InfoTip } from "@/components/dashboard/analytics/viz";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -103,7 +103,7 @@ export function EventQuickView({
             <ThreatBadge level={event.threatLevel} />
             <EventStatusBadge status={event.status} />
           </div>
-          <p className="text-[11px] text-muted-foreground" title={new Date(created).toLocaleString()}>
+          <p className="text-[12px] text-muted-foreground" title={new Date(created).toLocaleString()}>
             {formatEventTime(created)} · <span className="font-mono">{event.id}</span>
           </p>
         </div>
@@ -111,7 +111,7 @@ export function EventQuickView({
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => onReviewOpenChange(true)}>
             <ShieldAlert className="size-3.5" />
             Review manually
-            <kbd className="ml-0.5 rounded border border-border px-1 font-mono text-[10px] text-muted-foreground">R</kbd>
+            <kbd className="ml-0.5 rounded border border-border px-1 font-mono text-[11px] text-muted-foreground">R</kbd>
           </Button>
           <Link
             href={`/dashboard/activity/${encodeURIComponent(event.id)}`}
@@ -197,7 +197,7 @@ export function EventQuickView({
         </dl>
 
         <div className="space-y-2">
-          <h3 className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">AI analysis</h3>
+          <h3 className="text-[12px] font-medium uppercase tracking-wider text-muted-foreground">AI analysis</h3>
           <AiAnalysisSections event={event} />
         </div>
       </div>
@@ -256,7 +256,7 @@ export function DetectionSummary({ event, bare = false }: { event: CameraEventDe
         <span className="flex flex-wrap items-center gap-1.5">
           {objects.length > 0 ? (
             objects.map((o) => (
-              <span key={o} className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+              <span key={o} className="rounded-md border border-primary/20 bg-primary/10 px-2 py-0.5 text-[12px] font-medium text-primary">
                 {o}
               </span>
             ))
@@ -278,7 +278,7 @@ export function DetectionSummary({ event, bare = false }: { event: CameraEventDe
 
   return (
     <div className="rounded-lg border border-border/60 p-3 space-y-2.5">
-      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-muted-foreground">
         What was detected
         <InfoTip label="What was detected">{DETECTION_INFO}</InfoTip>
       </div>
@@ -301,7 +301,7 @@ function Meta({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="flex items-center gap-1 text-[11px] text-muted-foreground">
+      <dt className="flex items-center gap-1 text-[12px] text-muted-foreground">
         <Icon className="size-3" />
         {label}
       </dt>

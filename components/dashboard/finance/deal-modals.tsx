@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "@/components/icons";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,15 +94,15 @@ function ApplyFromField({ value, onChange, label = "When should it start?" }: { 
 
 // ─── New or changed deal ─────────────────────────────────────
 
-export function DealModal({ open, onOpenChange, vendorId, vendorName, hasRunning, termsNotAccepted, termsVersion, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; vendorId: string; vendorName: string; hasRunning: boolean; termsNotAccepted: boolean; termsVersion: string | null; onDone: () => void }) {
+export function DealModal({ open, onOpenChange, vendorId, vendorName, hasRunning, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; vendorId: string; vendorName: string; hasRunning: boolean; onDone: () => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">{open && <DealForm vendorId={vendorId} vendorName={vendorName} hasRunning={hasRunning} termsNotAccepted={termsNotAccepted} termsVersion={termsVersion} onClose={() => onOpenChange(false)} onDone={onDone} />}</DialogContent>
+      <DialogContent className="max-w-xl">{open && <DealForm vendorId={vendorId} vendorName={vendorName} hasRunning={hasRunning} onClose={() => onOpenChange(false)} onDone={onDone} />}</DialogContent>
     </Dialog>
   );
 }
 
-function DealForm({ vendorId, vendorName, hasRunning, termsNotAccepted, termsVersion, onClose, onDone }: { vendorId: string; vendorName: string; hasRunning: boolean; termsNotAccepted: boolean; termsVersion: string | null; onClose: () => void; onDone: () => void }) {
+function DealForm({ vendorId, vendorName, hasRunning, onClose, onDone }: { vendorId: string; vendorName: string; hasRunning: boolean; onClose: () => void; onDone: () => void }) {
   const [type, setType] = React.useState<CommissionType>("LIFETIME");
   const [rate, setRate] = React.useState("");
   const [months, setMonths] = React.useState("12");
@@ -172,14 +172,6 @@ function DealForm({ vendorId, vendorName, hasRunning, termsNotAccepted, termsVer
           }}
           className="flex flex-col gap-4"
         >
-          {termsNotAccepted && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
-              <span className="text-foreground">
-                This vendor has not accepted the commission terms (version {termsVersion}) yet, so the deal cannot be approved. They accept it in the vendor app (they are asked again whenever a new version is published); you can fill this in meanwhile.
-              </span>
-            </div>
-          )}
           <Field label="Commission type">
             <div className="grid gap-2 sm:grid-cols-2">
               {(

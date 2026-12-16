@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Building2, Camera, Check, Clock, Copy, HardDrive, Maximize2, Play, RefreshCw, ShieldAlert, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, Camera, Check, Clock, Copy, HardDrive, Maximize2, Play, RefreshCw, ShieldAlert, X } from "@/components/icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -141,7 +141,7 @@ export function EventDetailClient({ initial }: { initial: EventDetailInitial }) 
             <ThreatBadge level={event.threatLevel} />
             <EventStatusBadge status={event.status} />
             {aiFailed && (
-              <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">
+              <Badge variant="destructive" className="px-1.5 py-0 text-[11px]">
                 AI failed
               </Badge>
             )}

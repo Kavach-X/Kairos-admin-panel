@@ -1,12 +1,12 @@
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/icons";
 
 /**
  * The one card surface used across the dashboard (tiles, panels, tables, skeletons).
  * Keep every card on this so sizes, corners and borders match from page to page.
  */
-export const SURFACE = "rounded-lg border border-border/60 bg-card";
+export const SURFACE = "rounded-lg border border-border/80 bg-card";
 
 /** Header shared by the detail pages (event, device, customer): breadcrumb, title + badges, meta line, actions. */
 export function DetailHeader({
@@ -73,7 +73,7 @@ export function Facts({ items, className = "" }: { items: Fact[]; className?: st
       {items.map((f) => (
         <div key={f.label} className="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0">
           <dt className="shrink-0 text-muted-foreground">{f.label}</dt>
-          <dd className={`min-w-0 truncate text-right text-foreground ${f.mono ? "font-mono text-[11px]" : ""}`}>
+          <dd className={`min-w-0 truncate text-right text-foreground ${f.mono ? "font-mono text-[12px]" : ""}`}>
             {f.value === null || f.value === undefined || f.value === "" ? "—" : f.value}
           </dd>
         </div>
@@ -83,5 +83,5 @@ export function Facts({ items, className = "" }: { items: Fact[]; className?: st
 }
 
 /** Table header styling shared with the list pages. */
-export const THEAD = "border-b border-border/40 bg-muted/30 text-[11px] uppercase tracking-wider text-muted-foreground";
-export const TH = "px-4 py-2.5 font-medium";
+export const THEAD = "border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground";
+export const TH = "h-10 px-4 font-medium whitespace-nowrap";

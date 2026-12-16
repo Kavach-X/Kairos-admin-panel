@@ -11,7 +11,7 @@ export default function AnalyticsPage({ searchParams }: { searchParams: SearchPa
   return (
     <div className="flex flex-col gap-4">
       <div className="pb-1">
-        <h1 className="text-lg font-semibold tracking-tight text-foreground">Event Analytics</h1>
+        <h1 className="text-lg font-semibold tracking-tight text-foreground">Analytics</h1>
         <p className="text-xs text-muted-foreground">
           Detection volume, AI filtering, alert speed and the devices behind them
         </p>
@@ -53,7 +53,7 @@ function AnalyticsSkeleton() {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="rounded-lg border border-border/60 bg-card p-4 space-y-2">
+          <div key={i} className="rounded-lg border border-border/80 bg-card p-4 space-y-2">
             <Skeleton className="h-3 w-20" />
             <Skeleton className="h-7 w-14" />
             <Skeleton className="h-3 w-24" />
@@ -62,13 +62,13 @@ function AnalyticsSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="rounded-lg border border-border/60 bg-card p-4 space-y-2">
+          <div key={i} className="rounded-lg border border-border/80 bg-card p-4 space-y-2">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-7 w-16" />
           </div>
         ))}
       </div>
-      <div className="rounded-lg border border-border/60 bg-card p-4">
+      <div className="rounded-lg border border-border/80 bg-card p-4">
         <Skeleton className="h-3 w-28 mb-4" />
         <Skeleton className="h-64 w-full" />
       </div>

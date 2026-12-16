@@ -38,6 +38,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Type scale: the panel's body text is text-xs, so it is 13px (not 12px) for comfortable reading. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.375rem;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,84 +53,89 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.3);
+  /* Enterprise neutral: cool slate greys, white cards on a light grey canvas, near-black primary, one quiet blue for focus. */
+  --background: oklch(0.975 0.003 264);
+  --foreground: oklch(0.21 0.02 264);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
+  --card-foreground: oklch(0.21 0.02 264);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.214 0.009 43.1);
-  --primary-foreground: oklch(0.986 0.002 67.8);
-  --secondary: oklch(0.96 0.002 17.2);
-  --secondary-foreground: oklch(0.214 0.009 43.1);
-  --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
+  --popover-foreground: oklch(0.21 0.02 264);
+  --primary: oklch(0.24 0.025 264);
+  --primary-foreground: oklch(0.985 0.002 264);
+  --secondary: oklch(0.965 0.004 264);
+  --secondary-foreground: oklch(0.24 0.025 264);
+  --muted: oklch(0.965 0.004 264);
+  --muted-foreground: oklch(0.52 0.02 264);
+  --accent: oklch(0.955 0.006 264);
+  --accent-foreground: oklch(0.21 0.02 264);
+  --destructive: oklch(0.577 0.215 27.3);
+  --border: oklch(0.925 0.005 264);
+  --input: oklch(0.9 0.008 264);
+  --ring: oklch(0.6 0.14 258);
+  --chart-1: oklch(0.82 0.03 258);
+  --chart-2: oklch(0.6 0.1 258);
+  --chart-3: oklch(0.48 0.12 258);
+  --chart-4: oklch(0.38 0.1 258);
+  --chart-5: oklch(0.28 0.06 258);
   /* Event outcome series (analytics). Fixed categorical order, CVD-validated against --card:
-     confirmed, AI false alarm, dismissed, pending. --viz-seq is the one-hue magnitude ramp. */
-  --viz-confirmed: #2a78d6;
-  --viz-false-alarm: #eb6834;
-  --viz-dismissed: #1baf7a;
-  --viz-pending: #eda100;
-  --viz-seq: #2a78d6;
-  --radius: 0.625rem;
-  --sidebar: oklch(0.986 0.002 67.8);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.214 0.009 43.1);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.96 0.002 17.2);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
+     confirmed, AI false alarm, dismissed, pending. --viz-seq is the one-hue magnitude ramp.
+     Indigo, coral, teal, amber: muted to sit with the slate UI. Checked with the dataviz validator (light and dark):
+     worst adjacent CVD dE 12.5 light / 14.9 dark; contrast relief is the legend + table view every chart has. */
+  --viz-confirmed: #4f6bed;
+  --viz-false-alarm: #ec6f4c;
+  --viz-dismissed: #0e9aa7;
+  --viz-pending: #e6a43e;
+  --viz-seq: #4f6bed;
+  --radius: 0.75rem;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --sidebar: oklch(0.948 0.006 264);
+  --sidebar-foreground: oklch(0.3 0.02 264);
+  --sidebar-primary: oklch(0.24 0.025 264);
+  --sidebar-primary-foreground: oklch(0.985 0.002 264);
+  --sidebar-accent: oklch(1 0 0);
+  --sidebar-accent-foreground: oklch(0.21 0.02 264);
+  --sidebar-border: oklch(0.925 0.005 264);
+  --sidebar-ring: oklch(0.6 0.14 258);
 }
 
 .dark {
-  --background: oklch(0.147 0.004 49.3);
-  --foreground: oklch(0.986 0.002 67.8);
-  --card: oklch(0.214 0.009 43.1);
-  --card-foreground: oklch(0.986 0.002 67.8);
-  --popover: oklch(0.214 0.009 43.1);
-  --popover-foreground: oklch(0.986 0.002 67.8);
-  --primary: oklch(0.922 0.005 34.3);
-  --primary-foreground: oklch(0.214 0.009 43.1);
-  --secondary: oklch(0.268 0.011 36.5);
-  --secondary-foreground: oklch(0.986 0.002 67.8);
-  --muted: oklch(0.268 0.011 36.5);
-  --muted-foreground: oklch(0.714 0.014 41.2);
-  --accent: oklch(0.268 0.011 36.5);
-  --accent-foreground: oklch(0.986 0.002 67.8);
+  --background: oklch(0.165 0.008 264);
+  --foreground: oklch(0.96 0.004 264);
+  --card: oklch(0.2 0.01 264);
+  --card-foreground: oklch(0.96 0.004 264);
+  --popover: oklch(0.21 0.01 264);
+  --popover-foreground: oklch(0.96 0.004 264);
+  --primary: oklch(0.94 0.006 264);
+  --primary-foreground: oklch(0.2 0.01 264);
+  --secondary: oklch(0.26 0.012 264);
+  --secondary-foreground: oklch(0.96 0.004 264);
+  --muted: oklch(0.25 0.012 264);
+  --muted-foreground: oklch(0.7 0.015 264);
+  --accent: oklch(0.27 0.014 264);
+  --accent-foreground: oklch(0.96 0.004 264);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.547 0.021 43.1);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
-  --viz-confirmed: #3987e5;
-  --viz-false-alarm: #d95926;
-  --viz-dismissed: #199e70;
-  --viz-pending: #c98500;
-  --viz-seq: #3987e5;
-  --sidebar: oklch(0.214 0.009 43.1);
-  --sidebar-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-accent: oklch(0.268 0.011 36.5);
-  --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.547 0.021 43.1);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.65 0.14 258);
+  --chart-1: oklch(0.82 0.03 258);
+  --chart-2: oklch(0.6 0.1 258);
+  --chart-3: oklch(0.48 0.12 258);
+  --chart-4: oklch(0.38 0.1 258);
+  --chart-5: oklch(0.28 0.06 258);
+  --viz-confirmed: #6b84f5;
+  --viz-false-alarm: #e8714f;
+  --viz-dismissed: #14a9b6;
+  --viz-pending: #c98d2c;
+  --viz-seq: #6b84f5;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sidebar: oklch(0.15 0.008 264);
+  --sidebar-foreground: oklch(0.85 0.01 264);
+  --sidebar-primary: oklch(0.94 0.006 264);
+  --sidebar-primary-foreground: oklch(0.2 0.01 264);
+  --sidebar-accent: oklch(0.24 0.012 264);
+  --sidebar-accent-foreground: oklch(0.96 0.004 264);
+  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-ring: oklch(0.65 0.14 258);
 }
 
 @layer base {
@@ -137,6 +147,12 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Every white surface (cards, tables, panels) gets the same hairline lift. In the base layer, so a component's own
+     shadow utility (dialogs, menus) still wins. */
+  .bg-card {
+    box-shadow: var(--shadow-card);
   }
   html {
     @apply font-sans;

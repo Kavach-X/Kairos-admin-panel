@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, User, ChevronUp } from "lucide-react";
+import { LogOut, User, ChevronUp } from "@/components/icons";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -52,7 +52,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                         {user.image ? (
                           <AvatarImage src={user.image} alt={user.name || "User"} />
                         ) : null}
-                        <AvatarFallback className="text-[10px] font-medium bg-muted">
+                        <AvatarFallback className="text-[11px] font-medium bg-muted">
                           {initials}
                         </AvatarFallback>
                       </Avatar>
@@ -60,7 +60,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                         <span className="truncate text-xs font-medium text-foreground">
                           {user.name || "Administrator"}
                         </span>
-                        <span className="truncate text-[10px] text-muted-foreground font-mono">
+                        <span className="truncate text-[11px] text-muted-foreground font-mono">
                           {user.email}
                         </span>
                       </div>
@@ -75,7 +75,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                 >
                   <div className="px-2 py-1.5">
                     <p className="text-xs font-medium text-foreground">{user.name || "Administrator"}</p>
-                    <p className="truncate text-[10px] text-muted-foreground font-mono">
+                    <p className="truncate text-[11px] text-muted-foreground font-mono">
                       {user.email}
                     </p>
                     <div className="mt-1">

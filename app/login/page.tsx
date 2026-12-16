@@ -41,10 +41,10 @@ export default function LoginPage({
 
         {/* Footer */}
         <div className="mt-6 flex flex-col items-center gap-1 text-center">
-          <p className="text-[11px] text-muted-foreground/80">
+          <p className="text-[12px] text-muted-foreground/80">
             Protected by Kairos Edge Hardware Security Module
           </p>
-          <p className="text-[10px] text-muted-foreground/60 font-mono">
+          <p className="text-[11px] text-muted-foreground/60 font-mono">
             Restricted access • SuperAdmin role required
           </p>
         </div>

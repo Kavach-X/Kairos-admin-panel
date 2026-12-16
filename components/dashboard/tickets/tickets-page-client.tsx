@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Ticket, ArrowLeftRight, Loader2, AlertTriangle } from "lucide-react";
-import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy } from "@/components/dashboard/list-page";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { Plus, Ticket, ArrowLeftRight, Loader2, AlertTriangle } from "@/components/icons";
+import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy, ListToolbar } from "@/components/dashboard/list-page";
+import { FlowStrip } from "@/components/dashboard/flow-strip";
 import { TimeAgo } from "@/components/dashboard/overview/time-ago";
 import { getTicketsAction } from "@/lib/actions/ticket.actions";
 import { getCustomersAction } from "@/lib/actions/customer.actions";
@@ -43,6 +43,8 @@ interface TicketsInitialData {
   devices: DeviceItem[];
 }
 
+const PRIORITY_RANK: Record<string, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+
 function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
   const searchParams = useSearchParams();
   const selectedParam = searchParams.get("selected");
@@ -54,7 +56,8 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
 
   // Filters (all in the browser: the full ticket list is loaded)
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  // Open on the tickets someone has to work on, most urgent first, when there are any
+  const [statusFilter, setStatusFilter] = useState<string>(() => (initial.tickets.some((t) => t.status === "OPEN" || t.status === "IN_PROGRESS") ? "ACTION" : "ALL"));
   const [priorityFilter, setPriorityFilter] = useState("ALL");
 
   // Dialogs
@@ -99,7 +102,7 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
 
   // Filter in memory: instant, and the tab counts below always match the list.
   const filteredTickets = tickets.filter((t) => {
-    if (statusFilter !== "ALL" && t.status !== statusFilter) return false;
+    if (statusFilter === "ACTION" ? t.status !== "OPEN" && t.status !== "IN_PROGRESS" : statusFilter !== "ALL" && t.status !== statusFilter) return false;
     if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
@@ -111,16 +114,17 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
     );
   });
 
+  // In the work queue: most urgent first, then the oldest
+  if (statusFilter === "ACTION") filteredTickets.sort((a, b) => (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) || a.createdAt.localeCompare(b.createdAt));
+
   const openCount = tickets.filter((t) => t.status === "OPEN").length;
   const inProgressCount = tickets.filter((t) => t.status === "IN_PROGRESS").length;
-  const resolvedCount = tickets.filter(
-    (t) => t.status === "RESOLVED" || t.status === "CLOSED"
-  ).length;
   // Urgent = high/urgent priority and still being worked on (resolved and closed don't count).
   const urgentCount = tickets.filter(
     (t) => (t.priority === "URGENT" || t.priority === "HIGH") && (t.status === "OPEN" || t.status === "IN_PROGRESS")
   ).length;
   const statusCounts = countBy(tickets, (t) => t.status);
+  const urgentIn = (st: string) => tickets.some((t) => t.status === st && (t.priority === "URGENT" || t.priority === "HIGH"));
   const openTickets = tickets.filter((t) => t.status === "OPEN");
   const oldestOpen = openTickets.reduce<string | null>((a, t) => (!a || t.createdAt < a ? t.createdAt : a), null);
   const unassignedOpen = openTickets.filter((t) => !t.assignedVendor).length;
@@ -128,8 +132,8 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Support & RMA Tickets"
-        subtitle="Customer issue tickets, hardware fault reports, and technician assignments"
+        title="Tickets" count={tickets.length}
+        subtitle="Customer issues, hardware faults and technician visits."
         actions={
           <>
             <Button
@@ -152,61 +156,62 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          label="Open"
-          value={String(openCount)}
-          info="New tickets nobody has started on yet. The line below shows how long the oldest one has been waiting."
-          footer={
-            <span className="text-[11px] text-muted-foreground">
-              {oldestOpen ? (
-                <>
-                  Oldest opened <TimeAgo iso={oldestOpen} />
-                </>
-              ) : (
-                "Queue is empty"
-              )}
-            </span>
-          }
-        />
-        <StatTile
-          label="In progress"
-          value={String(inProgressCount)}
-          info="Tickets someone is working on, usually a vendor technician visiting the site."
-          footer={
-            <span className="text-[11px] text-muted-foreground">
-              {unassignedOpen > 0 ? `${unassignedOpen} open without a vendor` : "Every open ticket has a vendor"}
-            </span>
-          }
-        />
-        <StatTile
-          label="Resolved"
-          value={String(resolvedCount)}
-          info="Tickets that were fixed (resolved) or closed."
-          footer={<span className="text-[11px] text-muted-foreground">of {tickets.length} tickets in total</span>}
-        />
-        <StatTile
-          label="Urgent"
-          value={String(urgentCount)}
-          info="High or urgent priority tickets that are still open or in progress. These should be handled first."
-          footer={
-            urgentCount > 0 ? (
-              <span className="flex items-center gap-1 text-[11px] text-red-700 dark:text-red-400">
-                <AlertTriangle className="size-3" />
-                Needs attention first
-              </span>
+      {/* A ticket's life, left to right. Click a stage to list its tickets. */}
+      <FlowStrip
+        label="Ticket lifecycle"
+        active={statusFilter}
+        onSelect={setStatusFilter}
+        steps={[
+          {
+            value: "OPEN",
+            label: "Open",
+            count: openCount,
+            alert: urgentIn("OPEN") || unassignedOpen > 0,
+            note: oldestOpen ? (
+              <>
+                Oldest <TimeAgo iso={oldestOpen} />
+                {unassignedOpen > 0 ? ` · ${unassignedOpen} without a vendor` : ""}
+              </>
             ) : (
-              <span className="text-[11px] text-muted-foreground">Nothing urgent</span>
-            )
-          }
-        />
-      </div>
+              "Queue is empty"
+            ),
+          },
+          { value: "IN_PROGRESS", label: "In progress", count: inProgressCount, alert: urgentIn("IN_PROGRESS"), note: "A technician is on it" },
+          { value: "RESOLVED", label: "Resolved", count: statusCounts.RESOLVED ?? 0, note: "Fixed, waiting to close" },
+          { value: "CLOSED", label: "Closed", count: statusCounts.CLOSED ?? 0, note: "Done" },
+        ]}
+      />
+      {urgentCount > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setStatusFilter("ACTION");
+            setPriorityFilter("ALL");
+          }}
+          className="flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/5 px-3 py-2 text-left text-xs text-foreground hover:bg-red-500/10"
+        >
+          <AlertTriangle className="size-4 shrink-0 text-red-600 dark:text-red-400" />
+          <span>
+            <strong>{urgentCount}</strong> high or urgent {urgentCount === 1 ? "ticket is" : "tickets are"} still open. They are at the top of Needs action.
+          </span>
+        </button>
+      )}
 
       <div className="flex flex-col gap-3">
-        <StatusTabs
+        
+        <div className="flex flex-wrap items-center gap-2">
+
+          {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Refreshing" />}
+        </div>
+      </div>
+
+      {/* Tickets Table */}
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+        <ListToolbar tabs={<StatusTabs
           label="Ticket status"
           tabs={[
             { value: "ALL", label: "All", count: tickets.length },
+            { value: "ACTION", label: "Needs action", count: openCount + inProgressCount },
             { value: "OPEN", label: "Open", count: statusCounts.OPEN ?? 0 },
             { value: "IN_PROGRESS", label: "In progress", count: statusCounts.IN_PROGRESS ?? 0 },
             { value: "RESOLVED", label: "Resolved", count: statusCounts.RESOLVED ?? 0 },
@@ -214,8 +219,7 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
           ]}
           active={statusFilter}
           onChange={setStatusFilter}
-        />
-        <div className="flex flex-wrap items-center gap-2">
+        />}>
           <SearchBox value={search} onChange={setSearch} placeholder="Search ticket #, title, customer or vendor..." />
           <select
             aria-label="Priority"
@@ -229,15 +233,10 @@ function TicketsPageContent({ initial }: { initial: TicketsInitialData }) {
             <option value="MEDIUM">Medium</option>
             <option value="LOW">Low</option>
           </select>
-          {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="Refreshing" />}
-        </div>
-      </div>
-
-      {/* Tickets Table */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        </ListToolbar>
         <div className={`overflow-x-auto transition-opacity ${loading ? "opacity-60" : ""}`}>
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/30 border-b border-border/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Ticket ID</th>
                   <th className="px-4 py-2.5 font-medium">Issue Summary</th>

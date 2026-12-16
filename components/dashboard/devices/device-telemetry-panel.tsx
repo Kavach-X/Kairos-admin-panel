@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import dynamic from "next/dynamic";
-import { Download, Radio, RefreshCw, WifiOff } from "lucide-react";
+import { Download, Radio, RefreshCw, WifiOff } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -767,7 +767,7 @@ export function DeviceTelemetryPanel({
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-6">
           {facts.map((i) => (
             <div key={i.label} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-[11px] text-muted-foreground">{i.label}</dt>
+              <dt className="text-[12px] text-muted-foreground">{i.label}</dt>
               <dd className="truncate text-sm text-foreground">{i.value}</dd>
             </div>
           ))}
@@ -775,7 +775,7 @@ export function DeviceTelemetryPanel({
 
         {cameraRows.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-muted-foreground">Cameras</span>
+            <span className="text-[12px] text-muted-foreground">Cameras</span>
             <ul className="flex flex-wrap gap-1.5">
               {cameraRows.map((c) => (
                 <li
@@ -785,7 +785,7 @@ export function DeviceTelemetryPanel({
                 >
                   <span className={`size-1.5 rounded-full ${c.ok === null ? "bg-zinc-300 dark:bg-zinc-600" : c.ok ? "bg-emerald-500" : "bg-rose-500"}`} />
                   <span className="text-foreground">{c.name}</span>
-                  {c.channel !== null && <span className="font-mono text-[10px] text-muted-foreground">CH {c.channel}</span>}
+                  {c.channel !== null && <span className="font-mono text-[11px] text-muted-foreground">CH {c.channel}</span>}
                   {c.ok === false && <span className="text-rose-600 dark:text-rose-400">unreachable</span>}
                 </li>
               ))}
@@ -963,7 +963,7 @@ export function DeviceTelemetryPanel({
                           <span className="text-xs font-normal text-muted-foreground">{t.unit}</span>
                         </span>
                         <StatusDot status={statusOf(t.current.v, t.thresholds)} className="self-center" />
-                        {t.ago && <span className="text-[11px] text-muted-foreground">{t.ago}</span>}
+                        {t.ago && <span className="text-[12px] text-muted-foreground">{t.ago}</span>}
                       </span>
                     ) : (
                       <span className="mt-1 block font-mono text-xl font-semibold text-muted-foreground">—</span>
@@ -974,7 +974,7 @@ export function DeviceTelemetryPanel({
             )}
 
             {charts.length > 0 && (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 Dashed lines mark the warning and critical limits.
               </span>
             )}

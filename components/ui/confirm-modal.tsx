@@ -4,13 +4,12 @@ import * as React from "react";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, AlertCircle, Loader2 } from "lucide-react";
+import { AlertTriangle, AlertCircle, Loader2 } from "@/components/icons";
 
 export interface ConfirmModalProps {
   open: boolean;

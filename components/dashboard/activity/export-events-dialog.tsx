@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2 } from "@/components/icons";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -133,7 +133,7 @@ export function ExportEventsDialog({
                 </label>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground">Leave all unticked to include every status.</p>
+            <p className="text-[12px] text-muted-foreground">Leave all unticked to include every status.</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

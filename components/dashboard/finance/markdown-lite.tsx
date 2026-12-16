@@ -7,7 +7,7 @@ import * as React from "react";
 function inline(text: string, keyPrefix: string): React.ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={`${keyPrefix}${i}`}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={`${keyPrefix}${i}`} className="rounded bg-muted px-1 font-mono text-[11px]">{part.slice(1, -1)}</code>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={`${keyPrefix}${i}`} className="rounded bg-muted px-1 font-mono text-[12px]">{part.slice(1, -1)}</code>;
     return <React.Fragment key={`${keyPrefix}${i}`}>{part}</React.Fragment>;
   });
 }

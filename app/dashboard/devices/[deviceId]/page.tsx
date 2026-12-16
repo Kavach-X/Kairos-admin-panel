@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Building2, Clock, Cpu, Video } from "lucide-react";
+import { Building2, Clock, Cpu, Video } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { getDeviceByIdAction } from "@/lib/actions/device.actions";
 import { DeviceDetailSkeleton } from "@/components/dashboard/page-skeletons";
@@ -52,7 +52,7 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
         mono
         badges={
           <>
-            <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${status.className}`}>
+            <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${status.className}`}>
               {status.label}
             </Badge>
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

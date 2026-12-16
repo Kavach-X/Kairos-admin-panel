@@ -119,7 +119,7 @@ export function SourceTag({
   return (
     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
       {badge ? (
-        <Badge variant={live ? "success" : "outline"} className={`px-2 py-0 text-[11px] ${live ? "" : "text-muted-foreground"}`}>
+        <Badge variant={live ? "success" : "outline"} className={`px-2 py-0 text-[12px] ${live ? "" : "text-muted-foreground"}`}>
           {word}
         </Badge>
       ) : (

@@ -18,6 +18,7 @@ export interface FinanceConfig {
   invoiceNumberPrefix: string | null;
   invoicingStartsAt: string | null;
   company: CompanyProfile | null;
+  manualInvoice: ManualInvoiceSettings;
   /** What is still missing before our own tax invoices can be written. */
   missing: string[];
   invoicingReady: boolean;
@@ -399,4 +400,100 @@ export interface BankTransferDetails {
   ifsc: string;
   accountNumber: string;
   verifiedName: string | null;
+}
+
+// ─── Manual invoices (a device sold once, a deposit, a service) ───
+
+export interface ManualInvoiceSettings {
+  backdateDays: number;
+  gstRates: number[];
+  defaultGstRate: number;
+  defaultHsn: string | null;
+  dueDays: number | null;
+  pricesIncludeGst: boolean;
+  paymentNote: string | null;
+}
+
+export type ManualInvoiceType = "HARDWARE_SALE" | "SECURITY_DEPOSIT" | "SERVICE" | "OTHER";
+export type ManualInvoiceStatus = "DRAFT" | "ISSUED" | "PAID" | "CANCELLED";
+export type ManualPaymentMode = "CASH" | "BANK_TRANSFER" | "UPI" | "CHEQUE" | "OTHER";
+
+export interface InvoiceParty {
+  accountId: string;
+  name: string;
+  accountType: "CUSTOMER" | "VENDOR";
+  code: string | null;
+  gstin: string | null;
+  stateCode: string | null;
+  needsPlaceOfSupply: boolean;
+}
+
+export interface ManualInvoiceRow {
+  id: string;
+  invoiceNumber: string | null;
+  status: ManualInvoiceStatus;
+  type: ManualInvoiceType;
+  purpose: string;
+  buyer: { accountId: string; name: string; accountType: "CUSTOMER" | "VENDOR" };
+  issueDate: string | null;
+  dueDate: string | null;
+  paidAt: string | null;
+  taxablePaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  createdAt: string;
+}
+
+export interface ManualLineInput {
+  description: string;
+  hsnSacCode?: string | null;
+  quantity: number;
+  unit: string;
+  unitPricePaise: number;
+  gstRatePercent?: number;
+  deviceSerial?: string | null;
+}
+
+export interface ManualInvoiceInput {
+  buyerAccountId: string;
+  type: ManualInvoiceType;
+  purpose: string;
+  notes?: string | null;
+  pricesIncludeGst?: boolean;
+  placeOfSupplyStateCode?: string | null;
+  dueDate?: string | null;
+  lines: ManualLineInput[];
+  issueNow: boolean;
+  issueDate?: string;
+  payment?: { paymentMode: ManualPaymentMode; paymentReference?: string | null; paidAt?: string };
+  idempotencyKey?: string;
+}
+
+/** The part of the invoice document the screens need (the full document is printed by the backend). */
+export interface ManualInvoiceDoc {
+  id: string;
+  status: ManualInvoiceStatus;
+  number: string | null;
+  totalPaise: number;
+}
+
+export type TransactionKind = "SUBSCRIPTION_INVOICE" | "MANUAL_INVOICE" | "COMMISSION_STATEMENT";
+export interface TransactionRow {
+  id: string;
+  kind: TransactionKind;
+  date: string;
+  number: string | null;
+  title: string;
+  description: string;
+  direction: "CHARGE" | "PAYOUT";
+  amountPaise: number;
+  netPaise: number | null;
+  status: string;
+  statusLabel: string;
+  manualType: ManualInvoiceType | null;
+  documentPath: string;
+}
+export interface AccountTransactions extends Paged<TransactionRow> {
+  account: { id: string; name: string; accountType: "CUSTOMER" | "VENDOR" };
+  summary: { outstandingPaise: number; outstandingCount: number };
 }

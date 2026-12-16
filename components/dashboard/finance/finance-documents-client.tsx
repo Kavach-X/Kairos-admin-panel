@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { Receipt } from "lucide-react";
+import { Receipt } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { EmptyTableRow, PageHeader, SearchBox, StatusTabs } from "@/components/dashboard/list-page";
+import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, ListToolbar } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import type { InvoiceRow } from "@/lib/finance-types";
 import { formatDate, formatRupees } from "./finance-ui";
 import { InvoicePreviewDialog, type InvoiceRef } from "./invoice-preview-dialog";
@@ -45,12 +45,19 @@ export function FinanceDocumentsClient({ invoices }: { invoices: InvoiceRow[] })
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Customer invoices"
-        subtitle="The GST tax invoices we issue to customers, one per captured payment (latest 100). Click one to preview and print it. Invoices for vendor commission are under Settlements."
-        actions={<SearchBox value={search} onChange={setSearch} placeholder="Search number or customer..." className="w-64" />}
+        title="Customer invoices" count={invoices.length}
+        subtitle="GST invoices issued for subscription payments. Click one to view or print it."
       />
 
-      <StatusTabs<Range>
+      <StatGroup>
+        <StatTile label="Invoices shown" value={String(rows.length)} />
+        <StatTile label="Price (taxable)" value={formatRupees(sum((r) => r.taxablePaise))} />
+        <StatTile label="GST" value={formatRupees(sum((r) => r.taxPaise))} note={`${rows.filter((r) => r.gstType === "IGST").length} IGST · ${rows.filter((r) => r.gstType === "CGST_SGST").length} CGST+SGST`} />
+        <StatTile label="Total" value={formatRupees(sum((r) => r.totalPaise))} note="with GST" />
+      </StatGroup>
+
+      <div className={`${SURFACE} overflow-hidden`}>
+        <ListToolbar tabs={<StatusTabs<Range>
         label="Period"
         active={range}
         onChange={setRange}
@@ -60,16 +67,9 @@ export function FinanceDocumentsClient({ invoices }: { invoices: InvoiceRow[] })
           { value: "LAST_MONTH", label: "Last month", count: countIn("LAST_MONTH") },
           { value: "LAST_3", label: "Last 3 months", count: countIn("LAST_3") },
         ]}
-      />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Invoices shown" value={String(rows.length)} />
-        <StatTile label="Price (taxable)" value={formatRupees(sum((r) => r.taxablePaise))} />
-        <StatTile label="GST" value={formatRupees(sum((r) => r.taxPaise))} note={`${rows.filter((r) => r.gstType === "IGST").length} IGST · ${rows.filter((r) => r.gstType === "CGST_SGST").length} CGST+SGST`} />
-        <StatTile label="Total" value={formatRupees(sum((r) => r.totalPaise))} note="with GST" />
-      </div>
-
-      <div className={`${SURFACE} overflow-hidden`}>
+      />}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search number or customer..." />
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={THEAD}>
@@ -93,7 +93,7 @@ export function FinanceDocumentsClient({ invoices }: { invoices: InvoiceRow[] })
                     <td className="px-4 py-3 font-medium text-foreground">{r.customerName}</td>
                     <td className="px-4 py-3 text-muted-foreground">{formatDate(r.issuedAt)}</td>
                     <td className="px-4 py-3">
-                      <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                      <Badge variant="outline" className="px-1.5 py-0 text-[11px] font-normal">
                         {r.gstType === "IGST" ? "IGST" : "CGST + SGST"}
                       </Badge>
                     </td>

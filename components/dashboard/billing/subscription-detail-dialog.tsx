@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, Check, Copy, RefreshCw } from "lucide-react";
+import { AlertCircle, Check, Copy, RefreshCw } from "@/components/icons";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
@@ -135,11 +135,11 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
       <DialogHeader>
         <div className="flex items-center gap-2">
           <DialogTitle className="font-mono text-base">{sub.deviceId}</DialogTitle>
-          <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+          <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
             {badge.label}
           </Badge>
           {isReplacement && (
-            <Badge variant="info" className="px-1.5 py-0 text-[10px]">
+            <Badge variant="info" className="px-1.5 py-0 text-[11px]">
               Camera change waiting
             </Badge>
           )}
@@ -158,7 +158,7 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
           <Row label="Price per camera (base)">
             {formatRupees(sub.planPrice.pricePerCameraPaise)}
             {newerPrice && (
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+              <span className="mt-0.5 block text-[12px] text-muted-foreground">
                 Older price. The plan now costs {formatRupees(newerPrice.pricePerCameraPaise)} per camera for new subscriptions. This one keeps its own.
               </span>
             )}
@@ -174,10 +174,10 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
             {sub.billingSnapshot ? (
               <span>
                 {sub.billingSnapshot.legalName}, {sub.billingSnapshot.stateName ?? sub.billingSnapshot.stateCode}{" "}
-                <Badge variant={sub.billingSnapshot.customerType === "B2B" ? "info" : "secondary"} className="ml-1 px-1.5 py-0 text-[10px]">
+                <Badge variant={sub.billingSnapshot.customerType === "B2B" ? "info" : "secondary"} className="ml-1 px-1.5 py-0 text-[11px]">
                   {sub.billingSnapshot.customerType}
                 </Badge>
-                {sub.billingSnapshot.gstin && <span className="ml-1 font-mono text-[11px] text-muted-foreground">{sub.billingSnapshot.gstin}</span>}
+                {sub.billingSnapshot.gstin && <span className="ml-1 font-mono text-[12px] text-muted-foreground">{sub.billingSnapshot.gstin}</span>}
               </span>
             ) : (
               <span className="text-muted-foreground">not recorded (created before billing details)</span>
@@ -193,7 +193,7 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
             </Row>
           )}
           <Row label="Razorpay">
-            <span className="font-mono text-[11px]">{sub.razorpaySubscriptionId ?? "—"}</span>
+            <span className="font-mono text-[12px]">{sub.razorpaySubscriptionId ?? "—"}</span>
           </Row>
         </div>
 
@@ -249,7 +249,7 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
                 </Button>
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               Card: Razorpay changes it at the next cycle. UPI or e-mandate: the customer approves a new payment first, and the old subscription ends only after that.
             </p>
             {change && (
@@ -316,7 +316,7 @@ function Detail({ id, onChanged, plans }: { id: string; onChanged: () => void; p
                       )}
                       {ev.reason && <span className="text-muted-foreground"> · {ev.reason}</span>}
                     </div>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">{formatDateTime(ev.createdAt)}</span>
+                    <span className="shrink-0 text-[12px] text-muted-foreground">{formatDateTime(ev.createdAt)}</span>
                   </li>
                 ))}
               </ul>

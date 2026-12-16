@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, XCircle } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,12 +45,12 @@ export function VendorPayoutPanel({ vendorId, initial }: { vendorId: string; ini
         <div className="space-y-2">
           <h3 className="text-xs font-semibold text-foreground">Bank account</h3>
           {!active ? (
-            <p className="rounded-md border border-dashed border-border/60 p-3 text-[11px] text-muted-foreground">The vendor has not added a bank account yet. They add it in the vendor app. You check it here before any withdrawal is approved.</p>
+            <p className="rounded-md border border-dashed border-border/60 p-3 text-[12px] text-muted-foreground">The vendor has not added a bank account yet. They add it in the vendor app. You check it here before any withdrawal is approved.</p>
           ) : (
             <div className="space-y-2 rounded-md border border-border/60 p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium text-foreground">{active.holderName}</span>
-                <Badge variant={ACCOUNT_BADGE[active.verificationStatus].variant} className="px-1.5 py-0 text-[10px]">
+                <Badge variant={ACCOUNT_BADGE[active.verificationStatus].variant} className="px-1.5 py-0 text-[11px]">
                   {ACCOUNT_BADGE[active.verificationStatus].label}
                 </Badge>
               </div>
@@ -68,7 +68,7 @@ export function VendorPayoutPanel({ vendorId, initial }: { vendorId: string; ini
               </Button>
             </div>
           )}
-          {accounts.length > 1 && <p className="text-[11px] text-muted-foreground">{accounts.length - 1} earlier account{accounts.length - 1 === 1 ? "" : "s"} no longer in use.</p>}
+          {accounts.length > 1 && <p className="text-[12px] text-muted-foreground">{accounts.length - 1} earlier account{accounts.length - 1 === 1 ? "" : "s"} no longer in use.</p>}
         </div>
 
         <TaxBox vendorId={vendorId} tax={tax} onSaved={setTax} />
@@ -89,7 +89,7 @@ function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxIn
   const [to, setTo] = React.useState(inputDate(cert?.to));
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  if (!tax) return <div className="text-[11px] text-muted-foreground">Could not load the tax settings.</div>;
+  if (!tax) return <div className="text-[12px] text-muted-foreground">Could not load the tax settings.</div>;
 
   const save = async (removeCertificate = false) => {
     setBusy(true);
@@ -125,12 +125,16 @@ function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxIn
         <dt className="text-muted-foreground">GSTIN</dt>
         <dd className="font-mono text-foreground">{tax.gstin ?? "Not registered"}</dd>
       </dl>
-      {tax.taxIdentityLocked && <p className="text-[11px] text-muted-foreground">PAN and GSTIN are locked because a settlement statement exists.</p>}
-      {tax.gstin && <p className="text-[11px] text-muted-foreground">GST-registered: we prepare their commission tax invoice for them at each settlement. They download it from their app.</p>}
+      {tax.taxIdentityLocked && <p className="text-[12px] text-muted-foreground">PAN and GSTIN are locked because a settlement statement exists.</p>}
+      <p className="text-[12px] text-muted-foreground">
+        {tax.gstin
+          ? "GST-registered: we prepare their commission tax invoice for them at each settlement. They download it from their app."
+          : "No GSTIN: their commission is split into value + GST the same way, and they get a commission statement instead of a tax invoice."}
+      </p>
       <details className="rounded-md border border-border/60 p-2.5 text-xs" open={!!cert}>
         <summary className="cursor-pointer font-medium text-foreground">Lower-deduction certificate{cert ? ` · ${percentFromBps(cert.rateBps)}` : ""}</summary>
         <div className="mt-2 grid gap-2">
-          <p className="text-[11px] text-muted-foreground">If the vendor gave you a certificate for a lower TDS rate, enter it. It applies to statements whose date falls inside its dates.</p>
+          <p className="text-[12px] text-muted-foreground">If the vendor gave you a certificate for a lower TDS rate, enter it. It applies to statements whose date falls inside its dates.</p>
           <Field label="Certificate number">
             <Input value={number} onChange={(e) => setNumber(e.target.value)} className="text-xs" maxLength={60} />
           </Field>
@@ -282,15 +286,15 @@ export function PrepareDialog({ vendorId, onClose }: { vendorId: string; onClose
                   </tr>
                   <tr>
                     <td className="py-1 text-muted-foreground">
-                      of which GST{preview.vendorGstin ? "" : " (not registered)"}
-                      {preview.gstPaise > 0 && <span className="block text-[11px]">{formatRupees(preview.taxablePaise)} without GST</span>}
+                      of which GST
+                      {preview.gstPaise > 0 && <span className="block text-[12px]">{formatRupees(preview.taxablePaise)} without GST</span>}
                     </td>
                     <td className="py-1 text-right tabular-nums">{preview.gstPaise ? formatRupees(preview.gstPaise) : "-"}</td>
                   </tr>
                   <tr>
                     <td className="py-1 text-muted-foreground">
                       TDS{preview.tdsRateBps ? ` ${percentFromBps(preview.tdsRateBps)}` : ""} (on the amount without GST)
-                      <span className="block text-[11px]">{TDS_BASIS_TEXT[preview.tdsBasis]}</span>
+                      <span className="block text-[12px]">{TDS_BASIS_TEXT[preview.tdsBasis]}</span>
                     </td>
                     <td className="py-1 text-right tabular-nums">{preview.tdsPaise ? `- ${formatRupees(preview.tdsPaise)}` : "-"}</td>
                   </tr>

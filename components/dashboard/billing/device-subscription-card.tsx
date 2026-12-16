@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CreditCard, Plus } from "lucide-react";
+import { CreditCard, Plus } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getBillingPlansAction, getDeviceCustomerViewAction, getDeviceSubscriptionAction } from "@/lib/actions/billing.actions";
@@ -38,7 +38,7 @@ export function DeviceSubscriptionCard({ device, canSubscribe }: { device: Subsc
   // "What the customer sees": same rule the app uses (tab, main button, badge)
   const TAB_LABEL: Record<DeviceCustomerView["tab"], string> = { ACTIVE: "Active", INACTIVE: "Inactive", CLAIM: "Claim" };
   const customerLine = view && (
-    <p className="mt-2 border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
+    <p className="mt-2 border-t border-border/40 pt-2 text-[12px] text-muted-foreground">
       Customer app: <span className="font-medium text-foreground">{TAB_LABEL[view.tab]}</span> tab
       {view.primaryAction && <> · button &quot;{view.primaryAction.label}&quot;</>}
       {view.badge && <> · badge &quot;{view.badge.label}&quot;</>}
@@ -82,7 +82,7 @@ export function DeviceSubscriptionCard({ device, canSubscribe }: { device: Subsc
         <div className="flex flex-col gap-1 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-medium text-foreground">{sub.planPrice.plan.name}</span>
-            <Badge variant={badge.variant} className="px-1.5 py-0 text-[10px]">
+            <Badge variant={badge.variant} className="px-1.5 py-0 text-[11px]">
               {badge.label}
             </Badge>
           </div>

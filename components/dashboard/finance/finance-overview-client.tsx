@@ -4,11 +4,11 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronRight, Loader2, Play, TriangleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronRight, Loader2, Play, TriangleAlert } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/dashboard/list-page";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { CardShell, Legend } from "@/components/dashboard/analytics/viz";
 import { runFinanceRetryAction, runFinanceScanAction } from "@/lib/actions/finance.actions";
 import type { FinanceConfig, FinanceDashboard } from "@/lib/finance-types";
@@ -23,11 +23,11 @@ const C_BONUS = "var(--viz-false-alarm)";
 
 /** Change against last month in plain words. More money is good news, but the colour stays neutral like the other tiles. */
 function MoneyDelta({ now, prev }: { now: number; prev: number }) {
-  if (prev === 0) return <span className="text-[11px] text-muted-foreground/70">{now > 0 ? "first month with invoices" : "no invoices last month"}</span>;
+  if (prev === 0) return <span className="text-[12px] text-muted-foreground/70">{now > 0 ? "first month with invoices" : "no invoices last month"}</span>;
   const change = (now - prev) / prev;
   const Icon = change >= 0 ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground" title={`${formatRupees(prev)} last month`}>
+    <span className="flex items-center gap-0.5 text-[12px] text-muted-foreground" title={`${formatRupees(prev)} last month`}>
       <Icon className="size-3" />
       {Math.abs(change * 100).toFixed(Math.abs(change) >= 0.1 ? 0 : 1)}% vs last month
     </span>
@@ -54,7 +54,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
   if (!dashboard) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Finance" subtitle="Customer invoices, GST and vendor commission at a glance." />
+        <PageHeader title="Money overview" subtitle="Customer invoices, GST and vendor commission at a glance." />
         <p className="text-xs text-muted-foreground">Could not load the finance figures. Try again in a moment.</p>
       </div>
     );
@@ -73,7 +73,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Finance" subtitle="Customer invoices, GST and vendor commission at a glance. Commission figures are before any tax deduction." />
+      <PageHeader title="Money overview" subtitle="Customer invoices, GST and vendor commission at a glance. Commission figures are before any tax deduction." />
 
       {/* What needs you */}
       <div className="flex flex-col gap-2">
@@ -105,12 +105,12 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
       </div>
 
       {/* Numbers that matter */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise)} note={`${d.thisMonth.count} invoices`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise} prev={d.thisMonth.previousInvoicedPaise} />} info="Everything invoiced this calendar month (IST), with GST." />
         <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
         <StatTile label="Vendor commission earned" value={formatRupees(t.commission.accruedPaise)} note={`${compactRupees(t.commission.commissionPaise)} commission · ${compactRupees(t.commission.bonusPaise)} bonus`} info="All commission and bonus vendors have earned so far, before any tax deduction." />
-        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Vendor payments.`} />
-      </div>
+        <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Payments & withdrawals.`} />
+      </StatGroup>
 
       {/* Trends */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -167,13 +167,13 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
                   <div className="mb-1 flex items-baseline justify-between text-xs">
                     <span className="text-foreground">{label as string}</span>
                     <span className="tabular-nums text-muted-foreground">
-                      {count as number} <span className="text-[11px]">({Math.round(((count as number) / funnel.total) * 100)}%)</span>
+                      {count as number} <span className="text-[12px]">({Math.round(((count as number) / funnel.total) * 100)}%)</span>
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
                     <div className="h-full rounded-full" style={{ width: `${((count as number) / funnel.total) * 100}%`, background: color as string }} />
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{hint as string}</p>
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">{hint as string}</p>
                 </div>
               ))}
             </div>
@@ -187,7 +187,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
             <ul className="space-y-3">
               {d.topVendors.map((v) => (
                 <li key={v.vendorAccountId}>
-                  <Link href={`/dashboard/finance/vendors/${v.vendorAccountId}`} className="group block">
+                  <Link href={`/dashboard/vendors/${v.vendorAccountId}?tab=money`} className="group block">
                     <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
                       <span className="truncate font-medium text-foreground group-hover:underline">{v.name}</span>
                       <span className="shrink-0 tabular-nums text-foreground">{formatRupees(v.earnedPaise)}</span>
@@ -195,7 +195,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
                     <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full" style={{ width: `${(v.earnedPaise / maxEarned) * 100}%`, background: C_COMMISSION }} />
                     </div>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
                       {formatRupees(v.payablePaise)} payable · {v.sales} sale{v.sales === 1 ? "" : "s"}
                     </p>
                   </Link>
@@ -244,8 +244,8 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
             ["1. Customer pays", "A monthly subscription payment is captured.", "/dashboard/subscriptions", "Subscriptions"],
             ["2. Invoice", "Our GST invoice is written, with CGST + SGST or IGST.", "/dashboard/finance/invoices", "Customer invoices"],
             [`3. On hold for ${holdDays} days`, "If the customer was referred under a deal, commission and any bonus are recorded and held.", "/dashboard/finance/vendors", "Vendors"],
-            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out, the net amount becomes withdrawable, and the vendor gets a commission invoice.", "/dashboard/finance/payouts", "Vendor payments"],
-            ["5. Paid", "The vendor asks to withdraw. You approve, pay from the bank and record the bank reference.", "/dashboard/finance/payouts", "Vendor payments"],
+            ["4. Settled", "On the 1st of each month, released commission is settled: GST and TDS are worked out, the net amount becomes withdrawable, and the vendor gets a commission invoice.", "/dashboard/finance/payouts", "Payments & withdrawals"],
+            ["5. Paid", "The vendor asks to withdraw. You approve, pay from the bank and record the bank reference.", "/dashboard/finance/payouts", "Payments & withdrawals"],
           ].map(([title, text, href, label], i) => (
             <li key={title} className="flex gap-2">
               <div className="flex flex-1 flex-col rounded-md border border-border/50 p-3">
@@ -273,7 +273,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
             Scan for missed charges
           </Button>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-[12px] text-muted-foreground">
           The first finishes charges whose step did not complete (Razorpay was slow, or details were missing). The second finds active subscriptions Razorpay says are paid ahead of what we invoiced, which means a payment we were never told about.
         </p>
       </CardShell>

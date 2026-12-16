@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",
-    optimizePackageImports: ["lucide-react", "recharts"],
+    optimizePackageImports: ["@hugeicons/core-free-icons", "recharts"],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

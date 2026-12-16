@@ -12,7 +12,15 @@ import type {
   FinanceConfig,
   FinanceDashboard,
   FinanceOverview,
+  AccountTransactions,
+  InvoiceParty,
   InvoiceRow,
+  ManualInvoiceDoc,
+  ManualInvoiceInput,
+  ManualInvoiceRow,
+  ManualInvoiceStatus,
+  ManualInvoiceType,
+  ManualPaymentMode,
   Paged,
   PaymentMode,
   PayoutAccountRow,
@@ -77,6 +85,13 @@ export async function updateFinanceSettingsAction(data: {
   tdsAnnualThresholdPaise?: number;
   commissionGstRatePercent?: number;
   commissionSacCode?: string;
+  manualInvoiceBackdateDays?: number;
+  manualInvoiceGstRates?: number[];
+  manualInvoiceDefaultGstRate?: number;
+  manualInvoiceDefaultHsn?: string | null;
+  manualInvoiceDueDays?: number | null;
+  manualInvoicePricesIncludeGst?: boolean;
+  manualInvoicePaymentNote?: string | null;
 }) {
   const res = await financeCall<FinanceConfig>("/settings", json("PUT", data), "Failed to save the settings");
   if (res.success) revalidatePath("/dashboard/finance", "layout");
@@ -105,12 +120,12 @@ export async function getVendorDealsAction(vendorId: string) {
 }
 export async function saveDealAction(vendorId: string, input: DealInput, confirm: boolean) {
   const res = await financeCall<unknown>(`${vendorPath(vendorId)}/deals`, json("POST", { ...input, confirm }), "Failed to save the deal");
-  if (res.success) revalidatePath(`/dashboard/finance/vendors/${vendorId}`);
+  if (res.success) revalidatePath(`/dashboard/vendors/${vendorId}`);
   return res;
 }
 export async function endDealAction(vendorId: string, input: { applyFrom: ApplyFrom; existingSales: "NONE" | "STOP" }, confirm: boolean) {
   const res = await financeCall<unknown>(`${vendorPath(vendorId)}/deals/end`, json("POST", { ...input, confirm }), "Failed to end the deal");
-  if (res.success) revalidatePath(`/dashboard/finance/vendors/${vendorId}`);
+  if (res.success) revalidatePath(`/dashboard/vendors/${vendorId}`);
   return res;
 }
 export async function cancelWaitingDealAction(vendorId: string) {
@@ -146,6 +161,51 @@ export async function getInvoicesAction(p: { page?: number; limit?: number; cust
 /** The printable invoice page (HTML) for the preview dialog. */
 export async function getInvoiceHtmlAction(invoiceId: string) {
   return financeHtml(`/invoices/${encodeURIComponent(invoiceId)}?format=html`, "Failed to load the invoice");
+}
+
+// ─── Manual invoices ─────────────────────────────────────────
+
+const refreshInvoices = () => {
+  revalidatePath("/dashboard/finance", "layout");
+  revalidatePath("/dashboard/customers", "layout");
+  revalidatePath("/dashboard/vendors", "layout");
+};
+export async function getInvoicePartiesAction(p: { type?: "CUSTOMER" | "VENDOR"; search?: string; limit?: number } = {}) {
+  return financeCall<Paged<InvoiceParty>>(`/invoice-parties${qs(p)}`, undefined, "Failed to load the list of people");
+}
+export async function getAccountTransactionsAction(accountId: string, p: { page?: number; limit?: number; kind?: string } = {}) {
+  return financeCall<AccountTransactions>(`/accounts/${encodeURIComponent(accountId)}/transactions${qs(p)}`, undefined, "Failed to load the payments and invoices");
+}
+export async function getManualInvoicesAction(p: { page?: number; limit?: number; status?: ManualInvoiceStatus; type?: ManualInvoiceType; buyerAccountId?: string } = {}) {
+  return financeCall<Paged<ManualInvoiceRow>>(`/manual-invoices${qs(p)}`, undefined, "Failed to load the manual invoices");
+}
+export async function createManualInvoiceAction(input: ManualInvoiceInput) {
+  const res = await financeCall<ManualInvoiceDoc>("/manual-invoices", json("POST", input), "Failed to create the invoice");
+  if (res.success) refreshInvoices();
+  return res;
+}
+export async function issueManualInvoiceAction(id: string) {
+  const res = await financeCall<ManualInvoiceDoc>(`/manual-invoices/${encodeURIComponent(id)}/issue`, json("POST", {}), "Failed to issue the invoice");
+  if (res.success) refreshInvoices();
+  return res;
+}
+export async function markManualInvoicePaidAction(id: string, p: { paymentMode: ManualPaymentMode; paymentReference?: string | null; paidAt?: string }) {
+  const res = await financeCall<ManualInvoiceDoc>(`/manual-invoices/${encodeURIComponent(id)}/mark-paid`, json("POST", p), "Failed to mark the invoice paid");
+  if (res.success) refreshInvoices();
+  return res;
+}
+export async function cancelManualInvoiceAction(id: string, reason: string) {
+  const res = await financeCall<ManualInvoiceDoc>(`/manual-invoices/${encodeURIComponent(id)}/cancel`, json("POST", { reason }), "Failed to cancel the invoice");
+  if (res.success) refreshInvoices();
+  return res;
+}
+export async function deleteManualInvoiceAction(id: string) {
+  const res = await financeCall<{ deleted: boolean }>(`/manual-invoices/${encodeURIComponent(id)}`, json("DELETE"), "Failed to delete the draft");
+  if (res.success) refreshInvoices();
+  return res;
+}
+export async function getManualInvoiceHtmlAction(id: string) {
+  return financeHtml(`/manual-invoices/${encodeURIComponent(id)}?format=html`, "Failed to load the invoice");
 }
 
 // ─── Going live and repair ───────────────────────────────────

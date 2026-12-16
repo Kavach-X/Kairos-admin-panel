@@ -1,12 +1,13 @@
 "use client";
 
+import { PageHeader, SEGMENT_TRACK, segmentItem } from "@/components/dashboard/list-page";
 /* eslint-disable @typescript-eslint/no-explicit-any -- list rows arrive in mixed camelCase/snake_case shapes */
 
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Activity, ArrowUp, Camera, ChartColumn, Download, HardDrive, Loader2, Search, Video, X, Building2, Keyboard } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Activity, ArrowUp, Camera, ChartColumn, Download, HardDrive, Loader2, Search, Video, X, Building2, Keyboard } from "@/components/icons";
+
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -267,21 +268,19 @@ export function ActivityPageClient({
   // On wide screens the page is exactly the viewport below the app header (8rem = header + inset
   // margin + main padding): only the list and the review pane scroll, never the page as well.
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem)] lg:min-h-[30rem]">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">Events</h1>
-          <p className="text-xs text-muted-foreground">Camera detections, AI verdicts and operator reviews</p>
-        </div>
-        <div className="flex items-center gap-3 text-xs">
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[30rem]">
+      <PageHeader
+        title="Events"
+        subtitle="Camera detections, the AI's verdict on each, and operator reviews"
+        actions={
+          <div className="flex items-center gap-3 text-xs">
           <span className="hidden items-center gap-1.5 text-muted-foreground lg:flex" title="Keyboard shortcuts">
             <Keyboard className="size-3.5" />
-            <kbd className="rounded border border-border px-1 font-mono text-[10px]">J</kbd>
-            <kbd className="rounded border border-border px-1 font-mono text-[10px]">K</kbd> move ·
-            <kbd className="rounded border border-border px-1 font-mono text-[10px]">R</kbd> review ·
-            <kbd className="rounded border border-border px-1 font-mono text-[10px]">↵</kbd> open ·
-            <kbd className="rounded border border-border px-1 font-mono text-[10px]">/</kbd> search
+            <kbd className="rounded border border-border px-1 font-mono text-[11px]">J</kbd>
+            <kbd className="rounded border border-border px-1 font-mono text-[11px]">K</kbd> move ·
+            <kbd className="rounded border border-border px-1 font-mono text-[11px]">R</kbd> review ·
+            <kbd className="rounded border border-border px-1 font-mono text-[11px]">↵</kbd> open ·
+            <kbd className="rounded border border-border px-1 font-mono text-[11px]">/</kbd> search
           </span>
           <Link href="/dashboard/analytics" className="flex items-center gap-1 font-medium text-primary hover:underline">
             <ChartColumn className="size-3.5" />
@@ -292,13 +291,14 @@ export function ActivityPageClient({
             Export
           </Button>
         </div>
-      </div>
+        }
+      />
 
       {/* Status tabs */}
       {/* The underline is an inset shadow, not a border the tabs overlap: nothing overflows vertically,
           so the horizontal scroll (narrow screens) never brings a vertical scrollbar with it. */}
       <div
-        className="flex shrink-0 gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]"
+        className={`${SEGMENT_TRACK} shrink-0 self-start`}
         role="tablist"
         aria-label="Event status"
       >
@@ -311,13 +311,11 @@ export function ActivityPageClient({
               role="tab"
               aria-selected={active}
               onClick={() => applyFilters({ ...filters, tab: t.key })}
-              className={`flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-xs transition-colors ${
-                active ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
+              className={segmentItem(active)}
             >
               {t.label}
               {n !== undefined && (
-                <span className={`rounded-full px-1.5 font-mono text-[10px] ${active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                <span className={`text-[11px] tabular-nums ${active ? "text-muted-foreground" : "text-muted-foreground/70"}`}>
                   {n.toLocaleString("en-IN")}
                 </span>
               )}
@@ -329,11 +327,12 @@ export function ActivityPageClient({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
             ref={searchRef}
+            type="search"
             placeholder="Search label, device or event ID  ( / )"
-            className="h-8 border-border/50 bg-card pl-8 pr-8 text-xs shadow-none"
+            className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-8 text-xs shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 [&::-webkit-search-cancel-button]:hidden"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             onKeyDown={(e) => {
@@ -405,11 +404,11 @@ export function ActivityPageClient({
 
       {/* List + review pane */}
       <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-1 lg:grid-rows-[minmax(0,1fr)]">
-        <div className="relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/60 bg-card">
+        <div className="relative flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/80 bg-card">
           {newCount > 0 && (
             <button
               onClick={() => loadFirstPage(filters)}
-              className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground shadow-md hover:bg-primary/90"
+              className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-primary px-3 py-1 text-[12px] font-medium text-primary-foreground shadow-md hover:bg-primary/90"
             >
               <ArrowUp className="size-3" />
               {newCount >= NEW_CHECK_LIMIT ? `${NEW_CHECK_LIMIT}+` : newCount} new {newCount === 1 ? "event" : "events"}
@@ -448,7 +447,7 @@ export function ActivityPageClient({
                   return (
                     <React.Fragment key={ev.id}>
                       {heading && (
-                        <li className="sticky top-0 z-[1] border-b border-border/40 bg-muted/70 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground backdrop-blur">
+                        <li className="sticky top-0 z-[1] border-b border-border bg-muted px-3 py-1.5 text-[12px] font-medium text-muted-foreground">
                           {heading}
                         </li>
                       )}
@@ -489,7 +488,7 @@ export function ActivityPageClient({
                               {ev.edgeLabel || ev.edge_label || "Detection"}
                             </span>
                             <span
-                              className="shrink-0 text-[10px] text-muted-foreground"
+                              className="shrink-0 text-[11px] text-muted-foreground"
                               title={now ? new Date(created).toLocaleString() : undefined}
                             >
                               {now ? formatEventTime(created, now) : ""}
@@ -499,12 +498,12 @@ export function ActivityPageClient({
                             <ThreatBadge level={ev.threatLevel || ev.threat_level} />
                             <EventStatusBadge status={ev.status} />
                           </div>
-                          <div className="flex items-center gap-2 truncate text-[11px] text-muted-foreground">
+                          <div className="flex items-center gap-2 truncate text-[12px] text-muted-foreground">
                             <span className="flex min-w-0 items-center gap-1 truncate">
                               <Building2 className="size-3 shrink-0" />
                               <span className="truncate">{ev.account?.name || "—"}</span>
                             </span>
-                            <span className="flex shrink-0 items-center gap-1 font-mono text-[10px]">
+                            <span className="flex shrink-0 items-center gap-1 font-mono text-[11px]">
                               <HardDrive className="size-3" />
                               {ev.deviceId || ev.device_id}
                             </span>
@@ -526,7 +525,7 @@ export function ActivityPageClient({
                   ))}
               </ul>
             )}
-            <div ref={sentinelRef} className="flex justify-center py-3 text-[11px] text-muted-foreground">
+            <div ref={sentinelRef} className="flex justify-center py-3 text-[12px] text-muted-foreground">
               {loadingMore ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : nextCursor ? (
@@ -541,7 +540,7 @@ export function ActivityPageClient({
         </div>
 
         {wide && (
-          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-lg border border-border/60 bg-card">
+          <div className="min-h-0 overflow-y-auto overscroll-contain rounded-lg border border-border/80 bg-card">
             {selectedId ? (
               <EventQuickView
                 eventId={selectedId}

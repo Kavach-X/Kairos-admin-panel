@@ -11,7 +11,7 @@ import {
   ArrowRight,
   Wrench,
   Store,
-} from "lucide-react";
+} from "@/components/icons";
 
 interface NeedsAttentionCardProps {
   openTickets: number;
@@ -36,7 +36,7 @@ export function NeedsAttentionCard({
             )}
             Action Items
           </CardTitle>
-          <span className="text-[11px] font-mono text-muted-foreground">
+          <span className="text-[12px] font-mono text-muted-foreground">
             {hasPendingItems
               ? `${openTickets + pendingVendors} pending`
               : "0 pending"}
@@ -52,7 +52,7 @@ export function NeedsAttentionCard({
               <span className="font-semibold text-emerald-700 dark:text-emerald-400 block">
                 All Systems Normal
               </span>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-[12px] text-muted-foreground mt-0.5">
                 No open tickets or pending partner approvals right now.
               </p>
             </div>
@@ -72,7 +72,7 @@ export function NeedsAttentionCard({
                     <span className="font-semibold text-foreground block truncate">
                       {openTickets} Support Ticket{openTickets > 1 ? "s" : ""}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       Needs review or technician assignment
                     </span>
                   </div>
@@ -94,7 +94,7 @@ export function NeedsAttentionCard({
                     <span className="font-semibold text-foreground block truncate">
                       {pendingVendors} Partner Request{pendingVendors > 1 ? "s" : ""}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       Awaiting verification review
                     </span>
                   </div>

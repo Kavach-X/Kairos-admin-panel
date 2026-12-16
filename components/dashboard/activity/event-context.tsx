@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, Loader2 } from "@/components/icons";
 import { getEventsAction } from "@/lib/actions/event.actions";
 import type { CameraEventDetail, CameraEventItem } from "@/lib/types";
 import { useNow } from "@/components/dashboard/use-now";
@@ -76,7 +76,7 @@ export function EventTimeline({ event }: { event: CameraEventDetail }) {
                 {s.label}
                 {s.at && s.detail && <span className="text-muted-foreground"> {s.detail}</span>}
               </span>
-              <span className="shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+              <span className="shrink-0 text-right font-mono text-[12px] text-muted-foreground">
                 {s.at ? (
                   now === null ? (
                     ""
@@ -129,7 +129,7 @@ export function NearbyEvents({ event }: { event: CameraEventDetail }) {
       title="Nearby events"
       subtitle="Same device, within 2 hours"
       info="Other events from the same device within two hours before or after this one. Many events close together usually means one ongoing incident, or a camera that keeps triggering by mistake."
-      action={current?.items ? <span className="font-mono text-[11px] text-muted-foreground">{others.length}</span> : undefined}
+      action={current?.items ? <span className="font-mono text-[12px] text-muted-foreground">{others.length}</span> : undefined}
       flush
     >
       <div className="p-2 text-xs">
@@ -152,7 +152,7 @@ export function NearbyEvents({ event }: { event: CameraEventDetail }) {
                     href={`/dashboard/activity/${encodeURIComponent(e.id)}`}
                     className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/40"
                   >
-                    <span className="w-24 shrink-0 text-[11px] text-muted-foreground">{now === null ? "" : when}</span>
+                    <span className="w-24 shrink-0 text-[12px] text-muted-foreground">{now === null ? "" : when}</span>
                     <span className="min-w-0 flex-1 truncate text-foreground">
                       {e.edgeLabel}
                       {e.camera?.name && <span className="text-muted-foreground"> · {e.camera.name}</span>}

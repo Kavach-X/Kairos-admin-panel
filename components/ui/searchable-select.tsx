@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Search, ChevronDown, Check, X, RefreshCw } from "lucide-react";
+import { Search, ChevronDown, Check, X, RefreshCw } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 export interface SearchableOption {
@@ -163,7 +163,7 @@ export function SearchableSelect({
                 {currentSelected.label}
               </span>
               {currentSelected.subLabel && (
-                <span className="text-[10px] text-muted-foreground truncate">
+                <span className="text-[11px] text-muted-foreground truncate">
                   ({currentSelected.subLabel})
                 </span>
               )}
@@ -251,7 +251,7 @@ export function SearchableSelect({
                     <div className="flex flex-col truncate pr-2">
                       <span className="truncate">{opt.label}</span>
                       {opt.subLabel && (
-                        <span className="text-[10px] text-muted-foreground truncate">
+                        <span className="text-[11px] text-muted-foreground truncate">
                           {opt.subLabel}
                         </span>
                       )}

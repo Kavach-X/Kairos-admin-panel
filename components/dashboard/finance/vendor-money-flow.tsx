@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Hourglass, Send, Wallet } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ChevronRight, Hourglass, Send, Wallet } from "@/components/icons";
 import type { VendorBalance } from "@/lib/finance-types";
 import { BLOCKED_TEXT, formatDate, formatRupees } from "./finance-ui";
 
@@ -21,7 +21,7 @@ interface Stage {
  * The two halves are labelled because the amounts on each side are not comparable: tax is taken at settlement.
  */
 export function VendorMoneyFlow({ balance }: { balance: VendorBalance | null }) {
-  if (!balance) return <p className="rounded-lg border border-border/60 bg-card p-4 text-xs text-muted-foreground">Could not load this vendor&apos;s balance. Refresh to try again.</p>;
+  if (!balance) return <p className="rounded-lg border border-border/80 bg-card p-4 text-xs text-muted-foreground">Could not load this vendor&apos;s balance. Refresh to try again.</p>;
   const b = balance;
 
   const stages: Stage[] = [
@@ -71,8 +71,8 @@ export function VendorMoneyFlow({ balance }: { balance: VendorBalance | null }) 
   ];
 
   return (
-    <section aria-label="Where this vendor's money is" className="rounded-lg border border-border/60 bg-card">
-      <div className="grid grid-cols-5 gap-px px-4 pt-3 text-[11px] font-medium uppercase tracking-wide text-muted-foreground max-lg:hidden">
+    <section aria-label="Where this vendor's money is" className="rounded-lg border border-border/80 bg-card">
+      <div className="grid grid-cols-5 gap-px px-4 pt-3 text-[12px] font-medium uppercase tracking-wide text-muted-foreground max-lg:hidden">
         <div className="col-span-2 flex items-center gap-2">
           Before tax <span className="h-px flex-1 bg-border/70" />
         </div>
@@ -93,7 +93,7 @@ export function VendorMoneyFlow({ balance }: { balance: VendorBalance | null }) 
               </div>
               <div className={`text-xl font-semibold tabular-nums tracking-tight ${empty ? "text-muted-foreground/60" : "text-foreground"}`}>{formatRupees(s.paise)}</div>
               {s.lines.filter(Boolean).map((l) => (
-                <p key={l} className="text-[11px] leading-snug text-muted-foreground">
+                <p key={l} className="text-[12px] leading-snug text-muted-foreground">
                   {l}
                 </p>
               ))}

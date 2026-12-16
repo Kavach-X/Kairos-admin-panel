@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Banknote } from "lucide-react";
+import { Banknote } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import type { PayoutStatementRow, WithdrawalRow } from "@/lib/finance-types";
 import { SectionCard } from "./finance-ui";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/icons";
 import { getOverviewRecentEvents } from "@/lib/data/overview-data";
 import { CardShell } from "@/components/dashboard/analytics/viz";
 import { EventRows } from "./event-rows";
@@ -16,7 +16,7 @@ export async function RecentEvents() {
       flush
       info="The most recent things the cameras noticed. The badges show how serious it looked and what happened to it (confirmed, false alarm, or still being checked). Click one to open it."
       action={
-        <Link href="/dashboard/activity" className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground">
+        <Link href="/dashboard/activity" className="flex items-center gap-1 text-[12px] font-medium text-muted-foreground hover:text-foreground">
           All events
           <ArrowUpRight className="size-3" />
         </Link>

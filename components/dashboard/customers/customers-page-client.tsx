@@ -3,13 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Building2, ChevronRight, Store } from "lucide-react";
+import { Building2, ChevronRight, Store } from "@/components/icons";
 import type { CustomerItem } from "@/lib/types";
-import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy } from "@/components/dashboard/list-page";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy, ListToolbar } from "@/components/dashboard/list-page";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 
 const STATUS_TABS: Array<{ label: string; value: string }> = [
-  { label: "All Customers", value: "ALL" },
+  { label: "All", value: "ALL" },
   { label: "Active", value: "ACTIVE" },
   { label: "Suspended", value: "SUSPENDED" },
 ];
@@ -60,27 +60,27 @@ export function CustomersPageClient({ customers }: CustomersPageClientProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Customer Stores" subtitle="Customer accounts, the boxes and cameras at each site, and who manages them" />
+      <PageHeader title="Customers" count={totalCustomers} subtitle="Customer accounts, their sites, and who services them." />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile
           label="Customers"
           value={String(totalCustomers)}
           info="Every customer account (a store or site owner). The line below shows how many came through a vendor partner rather than signing up directly."
-          footer={<span className="text-[11px] text-muted-foreground">{viaVendor} managed by vendors</span>}
+          footer={<span className="text-[12px] text-muted-foreground">{viaVendor} managed by vendors</span>}
         />
         <StatTile
           label="Boxes installed"
           value={String(totalInstalledBoxes)}
           info="Edge boxes fitted and running at customer sites."
-          footer={<span className="text-[11px] text-muted-foreground">{totalAssignedBoxes} more assigned, not yet installed</span>}
+          footer={<span className="text-[12px] text-muted-foreground">{totalAssignedBoxes} more assigned, not yet installed</span>}
         />
         <StatTile
           label="Cameras"
           value={String(totalCameras)}
           info="Camera feeds connected to boxes at customer sites. Each camera is watched by the box it is plugged into."
           footer={
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[12px] text-muted-foreground">
               {totalInstalledBoxes > 0 ? `≈ ${(totalCameras / totalInstalledBoxes).toFixed(1)} per installed box` : "No boxes installed yet"}
             </span>
           }
@@ -89,25 +89,23 @@ export function CustomersPageClient({ customers }: CustomersPageClientProps) {
           label="Without a box"
           value={String(withoutBoxes)}
           info="Customers who have an account but no box assigned or installed yet, so nothing is protecting their site. Usually waiting for a shipment or an installation visit."
-          footer={<span className="text-[11px] text-muted-foreground">{withoutBoxes > 0 ? "Not protected yet" : "Every customer has a box"}</span>}
+          footer={<span className="text-[12px] text-muted-foreground">{withoutBoxes > 0 ? "Not protected yet" : "Every customer has a box"}</span>}
         />
-      </div>
+      </StatGroup>
 
-      <div className="flex flex-col gap-3">
-        <StatusTabs
+      {/* Table */}
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+        <ListToolbar tabs={<StatusTabs
           label="Account status"
           tabs={STATUS_TABS.map((t) => ({ ...t, count: t.value === "ALL" ? totalCustomers : (statusCounts[t.value] ?? 0) }))}
           active={activeTab}
           onChange={setActiveTab}
-        />
-        <SearchBox value={search} onChange={setSearch} placeholder="Search store, owner, phone or vendor..." />
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        />}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search store, owner, phone or vendor..." />
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-muted/30 border-b border-border/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Store Name</th>
                 <th className="px-4 py-2.5 font-medium">Owner & Contact</th>
@@ -143,7 +141,7 @@ export function CustomersPageClient({ customers }: CustomersPageClientProps) {
 
                       <td className="px-4 py-3">
                         <div className="font-medium text-foreground">{cust.owner.name}</div>
-                        <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted-foreground font-mono">
+                        <div className="flex items-center gap-1.5 mt-0.5 text-[12px] text-muted-foreground font-mono">
                           <span className="truncate max-w-[160px]" title={cust.owner.email}>
                             {cust.owner.email}
                           </span>
@@ -182,7 +180,7 @@ export function CustomersPageClient({ customers }: CustomersPageClientProps) {
                               {installed > 0 && (
                                 <Badge
                                   variant="outline"
-                                  className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[11px] px-2 py-0.5 font-medium"
+                                  className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[12px] px-2 py-0.5 font-medium"
                                 >
                                   {installed} Installed
                                 </Badge>
@@ -190,7 +188,7 @@ export function CustomersPageClient({ customers }: CustomersPageClientProps) {
                               {assigned > 0 && (
                                 <Badge
                                   variant="outline"
-                                  className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25 text-[11px] px-2 py-0.5 font-medium"
+                                  className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25 text-[12px] px-2 py-0.5 font-medium"
                                 >
                                   {assigned} Assigned
                                 </Badge>

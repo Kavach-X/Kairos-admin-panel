@@ -4,7 +4,7 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowLeft, Ban, CalendarClock, FileText, HandCoins, Plus, Users } from "lucide-react";
+import { ArrowLeft, Ban, CalendarClock, FileText, HandCoins, Plus, Users } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,7 +50,8 @@ type View = "MONEY" | "COMMISSION" | "DEAL" | "BANK";
 
 const REFERRAL_BADGE = { PENDING: "warning", SUCCESSFUL: "success", EXPIRED: "secondary" } as const;
 
-export function VendorCommissionClient({ initial }: { initial: VendorCommissionInitial }) {
+/** `embedded`: shown inside the vendor profile, so no back link and the name is not repeated as the page title. */
+export function VendorCommissionClient({ initial, embedded = false }: { initial: VendorCommissionInitial; embedded?: boolean }) {
   const { vendorId, vendorName } = initial;
   const [summary, setSummary] = React.useState(initial.summary);
   const [deals, setDeals] = React.useState(initial.deals);
@@ -120,27 +121,24 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/dashboard/finance/vendors" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-3.5" />
-        All vendors
-      </Link>
-      <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      {!embedded && (
+        <Link href="/dashboard/finance/vendors" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-3.5" />
+          All vendors
+        </Link>
+      )}
+      <div className="flex flex-col gap-3 rounded-lg border border-border/80 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight text-foreground">{vendorName}</h1>
-            <Badge variant={running ? "success" : waiting ? "info" : "secondary"} className="px-1.5 py-0 text-[10px]">
+            {embedded ? <h2 className="text-sm font-semibold text-foreground">Deal</h2> : <h1 className="text-lg font-semibold tracking-tight text-foreground">{vendorName}</h1>}
+            <Badge variant={running ? "success" : waiting ? "info" : "secondary"} className="px-1.5 py-0 text-[11px]">
               {running ? "Deal running" : waiting ? "Deal waiting to start" : "No deal"}
             </Badge>
-            {initial.terms?.currentVersion && (
-              <Badge variant={initial.terms.accepted ? "success" : "warning"} className="px-1.5 py-0 text-[10px]" title={initial.terms.accepted ? `Accepted on ${formatDate(initial.terms.acceptedAt)}` : "Not accepted yet"}>
-                {initial.terms.accepted ? `Terms v${initial.terms.currentVersion} accepted` : `Terms v${initial.terms.currentVersion} not accepted`}
-              </Badge>
-            )}
           </div>
           <p className="text-xs text-muted-foreground">
             {running ? `${percentFromBps(running.rateBps)} ${running.commissionType === "LIFETIME" ? "lifetime" : `for the first ${running.commissionMonths} months`} · ${describeBonus(running.bonus)}` : "Nothing new is earned until a deal is given. Sales already made keep earning under their own terms."}
           </p>
-          <p className="text-[11px] text-muted-foreground/80">Amounts are before tax until they are settled. GST and TDS are worked out in the monthly settlement.</p>
+          <p className="text-[12px] text-muted-foreground/80">Amounts are before tax until they are settled. GST and TDS are worked out in the monthly settlement.</p>
         </div>
         <Button size="sm" onClick={() => setDealOpen(true)} className="h-8 shrink-0 gap-1.5 text-xs font-normal">
           <Plus className="size-3.5" />
@@ -242,7 +240,7 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                     <tr key={r.id}>
                       <td className="px-4 py-3 font-medium text-foreground">{r.customerName}</td>
                       <td className="px-4 py-3">
-                        <Badge variant={REFERRAL_BADGE[r.status]} className="px-1.5 py-0 text-[10px]">
+                        <Badge variant={REFERRAL_BADGE[r.status]} className="px-1.5 py-0 text-[11px]">
                           {r.status === "SUCCESSFUL" ? "Successful" : r.status === "PENDING" ? "Pending" : "Expired"}
                         </Badge>
                       </td>
@@ -307,7 +305,7 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                   entries.items.map((e) => (
                     <tr key={e.id}>
                       <td className="px-4 py-3">
-                        <Badge variant={e.kind === "BONUS" ? "info" : "secondary"} className="px-1.5 py-0 text-[10px]">
+                        <Badge variant={e.kind === "BONUS" ? "info" : "secondary"} className="px-1.5 py-0 text-[11px]">
                           {e.kind === "BONUS" ? "Bonus" : `Commission ${e.rateBps ? percentFromBps(e.rateBps) : ""}`}
                         </Badge>
                       </td>
@@ -321,15 +319,15 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                             On hold until {formatDate(e.payableAfter)}
                           </span>
                         ) : e.state === "PAID" ? (
-                          <Badge variant="success" className="px-1.5 py-0 text-[10px]" title={e.statementNumber ?? undefined}>
+                          <Badge variant="success" className="px-1.5 py-0 text-[11px]" title={e.statementNumber ?? undefined}>
                             Paid
                           </Badge>
                         ) : e.state === "IN_PAYOUT" ? (
-                          <Badge variant="info" className="px-1.5 py-0 text-[10px]" title={e.statementNumber ?? undefined}>
+                          <Badge variant="info" className="px-1.5 py-0 text-[11px]" title={e.statementNumber ?? undefined}>
                             Settled {e.statementNumber ?? ""}
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
+                          <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
                             Awaiting settlement
                           </Badge>
                         )}
@@ -393,7 +391,7 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                 <div key={c.id} className="flex flex-col gap-2 rounded-md border border-border/50 p-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <Badge variant={c.status === "WAITING" ? "warning" : "info"} className="px-1.5 py-0 text-[10px]">
+                      <Badge variant={c.status === "WAITING" ? "warning" : "info"} className="px-1.5 py-0 text-[11px]">
                         {c.status === "WAITING" ? "Waiting" : "In force"}
                       </Badge>
                       <span className="font-medium text-foreground">{c.action === "STOP" ? "Commission stopped" : "Follows another deal"}</span>
@@ -422,12 +420,11 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                   <th className={TH}>Deal</th>
                   <th className={TH}>From</th>
                   <th className={TH}>Until</th>
-                  <th className={TH}>Terms version</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40">
                 {!deals || deals.history.length === 0 ? (
-                  <EmptyTableRow colSpan={4} icon={FileText} title="No earlier deals" hint="Deals that have ended or been replaced are listed here." />
+                  <EmptyTableRow colSpan={3} icon={FileText} title="No earlier deals" hint="Deals that have ended or been replaced are listed here." />
                 ) : (
                   deals.history.map((d) => (
                     <tr key={d.id}>
@@ -437,7 +434,6 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{formatDate(d.startsAt)}</td>
                       <td className="px-4 py-3 text-muted-foreground">{formatDate(d.endsAt)}</td>
-                      <td className="px-4 py-3 font-mono text-muted-foreground">{d.termsVersion}</td>
                     </tr>
                   ))
                 )}
@@ -452,7 +448,7 @@ export function VendorCommissionClient({ initial }: { initial: VendorCommissionI
       {view === "BANK" && <VendorPayoutPanel vendorId={vendorId} initial={initial.payout} />}
 
       {settleOpen && <PrepareDialog vendorId={vendorId} onClose={() => setSettleOpen(false)} />}
-      <DealModal open={dealOpen} onOpenChange={setDealOpen} vendorId={vendorId} vendorName={vendorName} hasRunning={!!running} termsNotAccepted={!!initial.terms?.currentVersion && !initial.terms.accepted} termsVersion={initial.terms?.currentVersion ?? null} onDone={refresh} />
+      <DealModal open={dealOpen} onOpenChange={setDealOpen} vendorId={vendorId} vendorName={vendorName} hasRunning={!!running} onDone={refresh} />
       <EndDealModal open={endOpen} onOpenChange={setEndOpen} vendorId={vendorId} onDone={refresh} />
       <ExistingSalesModal open={salesOpen} onOpenChange={setSalesOpen} vendorId={vendorId} deals={allDeals} onDone={refresh} />
       <ConfirmModal open={cancelWaiting} onOpenChange={setCancelWaiting} title="Cancel the waiting deal?" description="It has not started yet. The deal running now carries on." confirmText="Cancel the waiting deal" variant="warning" loading={busy} onConfirm={doCancelWaiting} />
@@ -465,7 +461,7 @@ function DealBlock({ deal, label, action }: { deal: DealView; label: string; act
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border/50 p-3 text-xs sm:flex-row sm:items-start sm:justify-between">
       <div className="space-y-1">
-        <Badge variant={deal.status === "RUNNING" ? "success" : "info"} className="px-1.5 py-0 text-[10px]">
+        <Badge variant={deal.status === "RUNNING" ? "success" : "info"} className="px-1.5 py-0 text-[11px]">
           {label}
         </Badge>
         <p className="text-sm font-medium text-foreground">
@@ -473,7 +469,7 @@ function DealBlock({ deal, label, action }: { deal: DealView; label: string; act
         </p>
         <p className="text-muted-foreground">{describeBonus(deal.bonus)}</p>
         <p className="text-muted-foreground">
-          From {formatDateTime(deal.startsAt)} {deal.endsAt ? `until ${formatDateTime(deal.endsAt)}` : "with no end date"} · terms version {deal.termsVersion}
+          From {formatDateTime(deal.startsAt)} {deal.endsAt ? `until ${formatDateTime(deal.endsAt)}` : "with no end date"}
         </p>
       </div>
       {action}

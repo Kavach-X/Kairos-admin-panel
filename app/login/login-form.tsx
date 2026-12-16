@@ -16,10 +16,9 @@ import {
   AlertCircle,
   Mail,
   Phone,
-  KeyRound,
   ArrowLeft,
   CheckCircle2,
-} from "lucide-react";
+} from "@/components/icons";
 
 type AuthMethod = "email" | "phone";
 type Step = "input" | "otp";
@@ -335,7 +334,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
                   disabled={isPending}
                   className="h-9 font-mono text-xs"
                 />
-                <p className="text-[11px] text-muted-foreground/70">
+                <p className="text-[12px] text-muted-foreground/70">
                   Enter mobile with country code (e.g. +91)
                 </p>
               </div>
@@ -354,7 +353,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
           </form>
           <div className="flex items-center gap-2">
             <div className="h-px flex-1 bg-border/70" />
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">or</span>
+            <span className="text-[11px] uppercase tracking-wider text-muted-foreground/70">or</span>
             <div className="h-px flex-1 bg-border/70" />
           </div>
 
@@ -383,7 +382,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
             </button>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-foreground">Enter verification code</p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-[12px] text-muted-foreground">
                 Sent to <span className="font-medium text-foreground">{targetIdentifier}</span>
               </p>
             </div>
@@ -419,7 +418,7 @@ export function LoginForm({ initialError }: LoginFormProps) {
             </Button>
           </form>
 
-          <div className="flex items-center justify-between text-[11px] pt-1">
+          <div className="flex items-center justify-between text-[12px] pt-1">
             <button
               type="button"
               onClick={handleBack}
