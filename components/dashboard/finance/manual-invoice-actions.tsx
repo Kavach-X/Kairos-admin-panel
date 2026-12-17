@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cancelManualInvoiceAction, deleteManualInvoiceAction, issueManualInvoiceAction, markManualInvoicePaidAction } from "@/lib/actions/finance.actions";
 import type { ManualInvoiceStatus, ManualPaymentMode } from "@/lib/finance-types";
 import { ErrorBox, Field, SELECT_CLASS } from "./finance-ui";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 const MODES: Array<{ value: ManualPaymentMode; label: string }> = [
   { value: "CASH", label: "Cash" },
@@ -24,6 +25,7 @@ type Open = "paid" | "cancel" | "delete" | null;
  * A paid one has no actions (it needs a credit note, which is not built yet). The backend decides; these buttons only follow its rules.
  */
 export function ManualInvoiceActions({ id, number, status, onChanged }: { id: string; number: string | null; status: ManualInvoiceStatus; onChanged: () => void }) {
+  const me = useMyAccess();
   const [open, setOpen] = React.useState<Open>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -53,6 +55,7 @@ export function ManualInvoiceActions({ id, number, status, onChanged }: { id: st
   return (
     <span className="inline-flex gap-1" onClick={stop}>
       {status === "DRAFT" ? (
+        me.can("MANUAL_INVOICE_CREATE") && (
         <>
           <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-normal" onClick={() => run(() => issueManualInvoiceAction(id), "Invoice issued")} disabled={busy}>
             Issue
@@ -61,14 +64,19 @@ export function ManualInvoiceActions({ id, number, status, onChanged }: { id: st
             Delete
           </Button>
         </>
+        )
       ) : (
         <>
-          <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-normal" onClick={() => setOpen("paid")}>
-            Mark paid
-          </Button>
-          <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px] font-normal text-destructive" onClick={() => setOpen("cancel")}>
-            Cancel
-          </Button>
+          {me.can("MANUAL_INVOICE_MARK_PAID", "MANUAL_INVOICE_MARK_PAID_OWN") && (
+            <Button size="sm" variant="outline" className="h-7 px-2 text-[12px] font-normal" onClick={() => setOpen("paid")}>
+              Mark paid
+            </Button>
+          )}
+          {me.can("MANUAL_INVOICE_CANCEL") && (
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-[12px] font-normal text-destructive" onClick={() => setOpen("cancel")}>
+              Cancel
+            </Button>
+          )}
         </>
       )}
 

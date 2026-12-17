@@ -13,6 +13,7 @@ import { formatDate, formatRupees } from "./finance-ui";
 import { InvoicePreviewDialog, type InvoiceRef } from "./invoice-preview-dialog";
 import { ManualInvoiceActions } from "./manual-invoice-actions";
 import { ManualInvoiceDialog } from "./manual-invoice-dialog";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 type Tab = "ALL" | ManualInvoiceStatus;
 const TYPE_LABEL: Record<ManualInvoiceType, string> = { HARDWARE_SALE: "Hardware sale", SECURITY_DEPOSIT: "Security deposit", SERVICE: "Service", OTHER: "Other" };
@@ -26,6 +27,7 @@ const STATUS: Record<ManualInvoiceStatus, { label: string; variant: "success" | 
 /** Every one-time invoice (a device sold once, a security deposit, a service), for customers and vendors. */
 export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: ManualInvoiceRow[]; loadFailed: boolean }) {
   const router = useRouter();
+  const me = useMyAccess();
   const [tab, setTab] = React.useState<Tab>("ALL");
   const [search, setSearch] = React.useState("");
   const params = useSearchParams();
@@ -49,10 +51,12 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
         subtitle="One-time invoices: device sales, deposits and services."
         actions={
           <>
-            <Button size="sm" onClick={() => setCreating(true)} className="h-9 gap-1.5 text-xs font-normal">
-              <FilePlus2 className="size-3.5" />
-              Create invoice
-            </Button>
+            {me.can("MANUAL_INVOICE_CREATE") && (
+              <Button size="sm" onClick={() => setCreating(true)} className="h-9 gap-1.5 text-xs font-normal">
+                <FilePlus2 className="size-3.5" />
+                Create invoice
+              </Button>
+            )}
           </>
         }
       />
@@ -116,7 +120,7 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      {r.status !== "DRAFT" && (
+                      {r.status !== "DRAFT" && me.can("MANUAL_INVOICE_CREATE") && (
                         <Button size="sm" variant="ghost" className="mr-1 h-7 px-2 text-[12px] font-normal" onClick={(e) => { e.stopPropagation(); setCopyId(r.id); }}>
                           Copy to new
                         </Button>

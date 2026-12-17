@@ -67,6 +67,8 @@ export async function createAdminUserAction(data: {
   email: string;
   password?: string;
   phoneNumber?: string;
+  role?: string;
+  extraPermissions?: string[];
 }): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();

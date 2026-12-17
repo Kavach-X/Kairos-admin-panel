@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CornerDownLeft, CreditCard, FilePlus2, Search, type LucideIcon } from "@/components/icons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NAV_ITEMS_FLAT } from "@/lib/nav-config";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 interface Entry {
   id: string;
@@ -16,12 +17,13 @@ interface Entry {
 }
 
 /** Things people start often, reachable from search. Each opens the page with its form already open. */
-const ACTIONS: Entry[] = [
-  { id: "a-subscription", label: "Create a subscription", hint: "Start billing a device", href: "/dashboard/subscriptions?new=1", icon: CreditCard, words: "new subscription start billing device plan" },
-  { id: "a-invoice", label: "Create an invoice", hint: "Hardware sale, deposit or service", href: "/dashboard/finance/manual-invoices?new=1", icon: FilePlus2, words: "new invoice bill sell device deposit" },
+type Guarded = Entry & { perms?: string[] };
+const ACTIONS: Guarded[] = [
+  { id: "a-subscription", label: "Create a subscription", hint: "Start billing a device", href: "/dashboard/subscriptions?new=1", icon: CreditCard, words: "new subscription start billing device plan", perms: ["SUBSCRIPTION_MANAGE"] },
+  { id: "a-invoice", label: "Create an invoice", hint: "Hardware sale, deposit or service", href: "/dashboard/finance/manual-invoices?new=1", icon: FilePlus2, words: "new invoice bill sell device deposit", perms: ["MANUAL_INVOICE_CREATE"] },
 ];
 
-const PAGES: Entry[] = NAV_ITEMS_FLAT.map((i) => ({ id: i.href, label: i.label, hint: i.group || "Go to", href: i.href, icon: i.icon, words: `${i.label} ${i.group} ${i.keywords ?? ""}`.toLowerCase() }));
+const PAGES: Guarded[] = NAV_ITEMS_FLAT.map((i) => ({ id: i.href, label: i.label, hint: i.group || "Go to", href: i.href, icon: i.icon, words: `${i.label} ${i.group} ${i.keywords ?? ""}`.toLowerCase(), perms: i.perms }));
 
 /** Ctrl+K (or Cmd+K): jump to any page or start a common task without hunting through the sidebar. */
 export function CommandMenu() {
@@ -29,6 +31,7 @@ export function CommandMenu() {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState(0);
+  const me = useMyAccess();
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,7 +46,8 @@ export function CommandMenu() {
 
   const q = query.trim().toLowerCase();
   const match = (e: Entry) => !q || q.split(/\s+/).every((w) => e.words.includes(w) || e.label.toLowerCase().includes(w));
-  const results = [...ACTIONS.filter(match), ...PAGES.filter(match)];
+  const allowed = (e: Guarded) => !e.perms || (me.ready && me.can(...e.perms));
+  const results = [...ACTIONS.filter(allowed).filter(match), ...PAGES.filter(allowed).filter(match)];
 
   const go = (e: Entry | undefined) => {
     if (!e) return;

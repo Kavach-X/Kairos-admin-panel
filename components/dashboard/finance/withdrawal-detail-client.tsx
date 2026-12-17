@@ -20,6 +20,7 @@ import {
 } from "@/lib/actions/finance.actions";
 import type { BankTransferDetails, PaymentMode, WithdrawalDetail } from "@/lib/finance-types";
 import { ErrorBox, Field, SELECT_CLASS, SectionCard, WITHDRAWAL_STATUS, formatDate, formatDateTime, formatRupees } from "./finance-ui";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 const ERROR_HINT: Record<string, string> = {
   PAYOUT_ACCOUNT_REQUIRED: " Open the vendor's page and check the bank account under Bank and tax.",
@@ -32,6 +33,7 @@ const MODE_LABEL: Record<PaymentMode, string> = { IMPS: "IMPS", NEFT: "NEFT", RT
 /** One withdrawal: what the vendor asked for, the steps to pay it, and the settlement statements it covers. */
 export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail }) {
   const [w, setW] = React.useState(initial);
+  const me = useMyAccess();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [approveOpen, setApproveOpen] = React.useState(false);
@@ -91,7 +93,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {w.status === "REQUESTED" && (
+          {w.status === "REQUESTED" && me.can("WITHDRAWAL_APPROVE") && (
             <Button size="sm" onClick={() => setApproveOpen(true)} disabled={!!busy} className="h-8 gap-1.5 text-xs font-normal">
               <CheckCircle2 className="size-3.5" />
               Approve
@@ -99,20 +101,26 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
           )}
           {w.status === "APPROVED" && (
             <>
-              <Button size="sm" variant="outline" onClick={openBank} disabled={!!busy} className="h-8 gap-1.5 text-xs font-normal">
-                {busy === "bank" ? <Loader2 className="size-3.5 animate-spin" /> : <Landmark className="size-3.5" />}
-                Show bank details
-              </Button>
-              <Button size="sm" onClick={() => setPaidOpen(true)} disabled={!!busy} className="h-8 gap-1.5 text-xs font-normal">
-                <Banknote className="size-3.5" />
-                Mark as paid
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setFailedOpen(true)} disabled={!!busy} className="h-8 text-xs font-normal">
-                Bank rejected it
-              </Button>
+              {me.can("BANK_DETAILS_VIEW") && (
+                <Button size="sm" variant="outline" onClick={openBank} disabled={!!busy} className="h-8 gap-1.5 text-xs font-normal">
+                  {busy === "bank" ? <Loader2 className="size-3.5 animate-spin" /> : <Landmark className="size-3.5" />}
+                  Show bank details
+                </Button>
+              )}
+              {me.can("WITHDRAWAL_PAY") && (
+                <>
+                  <Button size="sm" onClick={() => setPaidOpen(true)} disabled={!!busy} className="h-8 gap-1.5 text-xs font-normal">
+                    <Banknote className="size-3.5" />
+                    Mark as paid
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setFailedOpen(true)} disabled={!!busy} className="h-8 text-xs font-normal">
+                    Bank rejected it
+                  </Button>
+                </>
+              )}
             </>
           )}
-          {(w.status === "REQUESTED" || w.status === "APPROVED") && (
+          {(w.status === "REQUESTED" || w.status === "APPROVED") && me.can("WITHDRAWAL_APPROVE") && (
             <Button size="sm" variant="ghost" onClick={() => setRejectOpen(true)} disabled={!!busy} className="h-8 text-xs font-normal text-muted-foreground">
               Reject
             </Button>

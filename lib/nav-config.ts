@@ -37,6 +37,8 @@ export interface NavItem {
   count?: NavCountKey;
   /** Words people may type in search for this page. */
   keywords?: string;
+  /** The page is shown to people who hold at least one of these permissions (a SUPER_ADMIN holds all). Empty = everyone. */
+  perms?: string[];
 }
 
 export interface NavGroup {
@@ -52,40 +54,40 @@ export const NAV: NavGroup[] = [
   {
     group: "Monitoring",
     items: [
-      { label: "Events", href: "/dashboard/activity", icon: Activity, keywords: "alerts detections incidents review" },
-      { label: "Analytics", href: "/dashboard/analytics", icon: ChartColumn, keywords: "charts stats trends ai" },
+      { label: "Events", perms: ["EVENT_VIEW", "ANALYTICS_VIEW"], href: "/dashboard/activity", icon: Activity, keywords: "alerts detections incidents review" },
+      { label: "Analytics", perms: ["ANALYTICS_VIEW"], href: "/dashboard/analytics", icon: ChartColumn, keywords: "charts stats trends ai" },
     ],
   },
   {
     group: "Accounts",
     items: [
-      { label: "Customers", href: "/dashboard/customers", icon: Building2, keywords: "clients sites" },
-      { label: "Vendors", href: "/dashboard/vendors", icon: Store, count: "vendorsPending", keywords: "partners installers kyc approvals" },
-      { label: "Team", href: "/dashboard/team", icon: Users, also: ["/dashboard/users"], keywords: "admins staff users members" },
+      { label: "Customers", perms: ["CUSTOMER_VIEW"], href: "/dashboard/customers", icon: Building2, keywords: "clients sites" },
+      { label: "Vendors", perms: ["VENDOR_VIEW"], href: "/dashboard/vendors", icon: Store, count: "vendorsPending", keywords: "partners installers kyc approvals" },
+      { label: "Team", perms: ["MEMBER_INVITE", "MEMBER_MANAGE", "ROLE_MANAGE"], href: "/dashboard/team", icon: Users, also: ["/dashboard/users"], keywords: "admins staff users members" },
     ],
   },
   {
     group: "Hardware",
     items: [
-      { label: "Devices", href: "/dashboard/devices", icon: HardDrive, keywords: "edgebox fleet inventory register ship" },
-      { label: "Device models", href: "/dashboard/device-models", icon: Cpu, also: ["/dashboard/devices/models"], keywords: "catalog hardware" },
+      { label: "Devices", perms: ["DEVICE_VIEW"], href: "/dashboard/devices", icon: HardDrive, keywords: "edgebox fleet inventory register ship" },
+      { label: "Device models", perms: ["DEVICE_MODEL_MANAGE", "DEVICE_VIEW"], href: "/dashboard/device-models", icon: Cpu, also: ["/dashboard/devices/models"], keywords: "catalog hardware" },
     ],
   },
   {
     group: "Billing",
     items: [
-      { label: "Money overview", href: "/dashboard/finance", icon: Landmark, keywords: "finance revenue dashboard" },
-      { label: "Subscriptions", href: "/dashboard/subscriptions", icon: CreditCard, keywords: "razorpay recurring cameras" },
-      { label: "Customer invoices", href: "/dashboard/finance/invoices", icon: Receipt, keywords: "tax invoice gst subscription payments" },
-      { label: "Manual invoices", href: "/dashboard/finance/manual-invoices", icon: FilePlus2, count: "invoicesUnpaid", keywords: "hardware sale deposit one-time unpaid" },
+      { label: "Money overview", perms: ["FINANCE_VIEW"], href: "/dashboard/finance", icon: Landmark, keywords: "finance revenue dashboard" },
+      { label: "Subscriptions", perms: ["SUBSCRIPTION_VIEW"], href: "/dashboard/subscriptions", icon: CreditCard, keywords: "razorpay recurring cameras" },
+      { label: "Customer invoices", perms: ["INVOICE_VIEW"], href: "/dashboard/finance/invoices", icon: Receipt, keywords: "tax invoice gst subscription payments" },
+      { label: "Manual invoices", perms: ["MANUAL_INVOICE_CREATE", "MANUAL_INVOICE_VIEW_ALL", "MANUAL_INVOICE_VIEW_OWN"], href: "/dashboard/finance/manual-invoices", icon: FilePlus2, count: "invoicesUnpaid", keywords: "hardware sale deposit one-time unpaid" },
     ],
   },
   {
     group: "Vendor payouts",
     items: [
-      { label: "Commission & deals", href: "/dashboard/finance/vendors", icon: HandCoins, keywords: "commission referral bonus deal" },
+      { label: "Commission & deals", perms: ["VENDOR_EARNINGS_VIEW", "VENDOR_DEAL_MANAGE"], href: "/dashboard/finance/vendors", icon: HandCoins, keywords: "commission referral bonus deal" },
       {
-        label: "Payments & withdrawals",
+        label: "Payments & withdrawals", perms: ["WITHDRAWAL_VIEW"],
         href: "/dashboard/finance/payouts",
         icon: Banknote,
         also: ["/dashboard/finance/settlements", "/dashboard/finance/withdrawals"],
@@ -96,13 +98,13 @@ export const NAV: NavGroup[] = [
   },
   {
     group: "Support",
-    items: [{ label: "Tickets", href: "/dashboard/tickets", icon: Ticket, count: "ticketsOpen", keywords: "support rma repair" }],
+    items: [{ label: "Tickets", perms: ["TICKET_VIEW"], href: "/dashboard/tickets", icon: Ticket, count: "ticketsOpen", keywords: "support rma repair" }],
   },
   {
     group: "Settings",
     items: [
-      { label: "Plans & pricing", href: "/dashboard/plans", icon: Layers, keywords: "plans pricing price features per camera" },
-      { label: "Finance settings", href: "/dashboard/finance/settings", icon: SlidersHorizontal, keywords: "gst tds company invoice prefix terms" },
+      { label: "Plans & pricing", perms: ["PLAN_VIEW"], href: "/dashboard/plans", icon: Layers, keywords: "plans pricing price features per camera" },
+      { label: "Finance settings", perms: ["FINANCE_VIEW"], href: "/dashboard/finance/settings", icon: SlidersHorizontal, keywords: "gst tds company invoice prefix terms" },
       { label: "My account", href: "/dashboard/account", icon: User, keywords: "profile password" },
     ],
   },

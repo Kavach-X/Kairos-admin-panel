@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { ChevronDown, PanelLeftIcon } from "@/components/icons";
-import { NAV, findNavItem, pageTrail, type NavCountKey } from "@/lib/nav-config";
+import { NAV, findNavItem, pageTrail, type NavCountKey, type NavItem } from "@/lib/nav-config";
+import { useMyAccess } from "@/components/dashboard/access-context";
 import { getNavCountsAction } from "@/lib/actions/dashboard.actions";
 import { CommandMenu } from "@/components/dashboard/command-menu";
 
@@ -182,9 +183,14 @@ function NavGroups({ pathname }: { pathname: string | null }) {
   const active = findNavItem(pathname);
   const counts = useNavCounts();
   const { folded, toggle } = useFolded();
+  const me = useMyAccess();
+  // Pages the person cannot use are left out (until their access has loaded, only the pages for everyone show)
+  const visible = (item: NavItem) => !item.perms || (me.ready && me.can(...item.perms));
   return (
     <nav aria-label="Main" className="flex flex-col gap-3 pt-2">
-      {NAV.map((group) => {
+      {NAV.map((fullGroup) => {
+        const group = { ...fullGroup, items: fullGroup.items.filter(visible) };
+        if (group.items.length === 0) return null;
         // A folded group still opens when the page you are on is inside it
         const open = !group.group || !folded.includes(group.group) || group.items.some((i) => i.href === active?.href);
         return (

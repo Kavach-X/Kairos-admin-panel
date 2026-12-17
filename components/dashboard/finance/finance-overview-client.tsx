@@ -13,6 +13,7 @@ import { CardShell, Legend } from "@/components/dashboard/analytics/viz";
 import { getSalesRegisterCsvAction, runFinanceRetryAction, runFinanceScanAction } from "@/lib/actions/finance.actions";
 import type { FinanceConfig, FinanceDashboard } from "@/lib/finance-types";
 import { compactRupees, formatDate, formatRupees, monthLabel } from "./finance-ui";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 const MonthlyBars = dynamic(() => import("./finance-charts").then((m) => m.MonthlyBars), { ssr: false, loading: () => <Skeleton className="h-56 w-full" /> });
 
@@ -35,6 +36,7 @@ function MoneyDelta({ now, prev }: { now: number; prev: number }) {
 }
 
 export function FinanceOverviewClient({ dashboard, config }: { dashboard: FinanceDashboard | null; config: FinanceConfig | null }) {
+  const me = useMyAccess();
   const [running, setRunning] = React.useState<"retry" | "scan" | null>(null);
 
   const run = async (which: "retry" | "scan") => {
@@ -120,9 +122,7 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
         <StatTile label="One-time sales" value={formatRupees(mi.totalPaise)} note={`${mi.count} invoices · ${compactRupees(mi.gstPaise)} GST`} info="All issued one-time invoices that are not cancelled (hardware, services, pre-bookings). Already included in the invoiced and GST figures above." />
         <StatTile label="One-time invoices unpaid" value={formatRupees(mi.unpaidPaise)} note={`${mi.unpaidCount} waiting for payment`} info="Issued one-time invoices that have not been marked paid." />
         <StatTile label="Deposits held" value={formatRupees(mi.deposits.heldPaise)} note={`${mi.deposits.heldCount} paid deposits`} info="Security deposits received. This is money we hold for vendors, not income, and it carries no GST." />
-        <div className="flex items-center justify-end">
-          <SalesRegisterButton />
-        </div>
+        <div className="flex items-center justify-end">{me.can("SALES_REGISTER_DOWNLOAD") && <SalesRegisterButton />}</div>
       </StatGroup>
 
       {/* Trends */}

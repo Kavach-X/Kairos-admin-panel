@@ -1,17 +1,17 @@
 import { Suspense } from "react";
-import { getUsersAction } from "@/lib/actions/user.actions";
-import { UsersPageClient } from "@/components/dashboard/users/users-page-client";
+import { getTeamCatalogAction, getTeamMembersAction } from "@/lib/actions/access.actions";
+import { TeamPageClient } from "@/components/dashboard/team/team-page-client";
 import { ListPageSkeleton } from "@/components/dashboard/page-skeletons";
 
 export default function TeamPage() {
   return (
     <Suspense fallback={<ListPageSkeleton />}>
-      <UsersPageData />
+      <TeamPageData />
     </Suspense>
   );
 }
 
-async function UsersPageData() {
-  const res = await getUsersAction();
-  return <UsersPageClient initialUsers={res.success && res.data ? res.data : []} />;
+async function TeamPageData() {
+  const [members, catalog] = await Promise.all([getTeamMembersAction(), getTeamCatalogAction()]);
+  return <TeamPageClient members={members.success && members.data ? members.data.items : []} catalog={catalog.success && catalog.data ? catalog.data : null} loadFailed={!members.success} />;
 }

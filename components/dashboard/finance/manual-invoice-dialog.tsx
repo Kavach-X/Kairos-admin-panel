@@ -12,6 +12,7 @@ import type { InvoiceParty, ManualInvoiceCopy, ManualInvoiceDoc, ManualInvoiceIn
 import type { GstState } from "@/lib/types";
 import { ErrorBox, formatRupees, inputDate, startOfIstDay } from "./finance-ui";
 import { SEGMENT_TRACK, segmentItem } from "@/components/dashboard/list-page";
+import { useMyAccess } from "@/components/dashboard/access-context";
 
 /**
  * Create a manual invoice: a device sold once, a vendor's security deposit, a service.
@@ -164,6 +165,8 @@ export function ManualInvoiceForm({ settings, states, preset, copy, onClose, onC
   const [paid, setPaid] = React.useState(false);
   const [mode, setMode] = React.useState<ManualPaymentMode>("BANK_TRANSFER");
   const [reference, setReference] = React.useState("");
+  const me = useMyAccess();
+  const canPay = me.can("MANUAL_INVOICE_MARK_PAID", "MANUAL_INVOICE_MARK_PAID_OWN");
   const [busy, setBusy] = React.useState<"draft" | "issue" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -265,7 +268,7 @@ export function ManualInvoiceForm({ settings, states, preset, copy, onClose, onC
       })),
       issueNow,
       ...(issueNow && date !== today ? { issueDate: startOfIstDay(date) } : {}),
-      ...(issueNow && paid ? { payment: { paymentMode: mode, paymentReference: reference.trim() || null } } : {}),
+      ...(issueNow && paid && canPay ? { payment: { paymentMode: mode, paymentReference: reference.trim() || null } } : {}),
       idempotencyKey,
     };
     const res = await createManualInvoiceAction(input);
@@ -507,26 +510,28 @@ export function ManualInvoiceForm({ settings, states, preset, copy, onClose, onC
           </div>
         )}
 
-        <div className="rounded-md border border-border/60 bg-background p-3">
-          <label className="flex items-center gap-2 text-xs font-medium text-foreground">
-            <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="size-3.5" />
-            Already paid
-          </label>
-          {paid ? (
-            <div className="mt-2 grid gap-2">
-              <select className={FIELD} value={mode} onChange={(e) => setMode(e.target.value as ManualPaymentMode)} aria-label="How it was paid">
-                {MODES.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
-              <input className={FIELD} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} placeholder="Reference (optional)" aria-label="Payment reference" />
-            </div>
-          ) : (
-            <p className="mt-1 text-[12px] text-muted-foreground">Leave unticked to send it as unpaid. You can mark it paid later.</p>
-          )}
-        </div>
+        {canPay && (
+          <div className="rounded-md border border-border/60 bg-background p-3">
+            <label className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="size-3.5" />
+              Already paid
+            </label>
+            {paid ? (
+              <div className="mt-2 grid gap-2">
+                <select className={FIELD} value={mode} onChange={(e) => setMode(e.target.value as ManualPaymentMode)} aria-label="How it was paid">
+                  {MODES.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <input className={FIELD} value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} placeholder="Reference (optional)" aria-label="Payment reference" />
+              </div>
+            ) : (
+              <p className="mt-1 text-[12px] text-muted-foreground">Leave unticked to send it as unpaid. You can mark it paid later.</p>
+            )}
+          </div>
+        )}
 
         <div className="mt-auto flex flex-col gap-3">
           <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-xs">

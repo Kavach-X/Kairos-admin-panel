@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createAdminUserAction } from "@/lib/actions/user.actions";
+import { AccessPicker } from "@/components/dashboard/team/access-picker";
+import type { TeamCatalog } from "@/lib/actions/access.actions";
 import { toast } from "sonner";
 import { Loader2, ShieldCheck } from "@/components/icons";
 
@@ -19,23 +21,29 @@ interface CreateAdminModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  catalog: TeamCatalog | null;
 }
 
 export function CreateAdminModal({
   open,
   onOpenChange,
   onSuccess,
+  catalog,
 }: CreateAdminModalProps) {
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [role, setRole] = useState("TEAM_MEMBER");
+  const [extras, setExtras] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) {
       setName("");
       setEmail("");
       setPhone("");
+      setRole("TEAM_MEMBER");
+      setExtras([]);
     }
   }, [open]);
 
@@ -56,6 +64,12 @@ export function CreateAdminModal({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phoneNumber: phone.trim() || undefined,
+        role,
+        // Only what the role does not already give
+        extraPermissions: extras.filter((c) => {
+          const r = catalog?.roles.find((x) => x.code === role);
+          return !(r?.permissions === "ALL" || (Array.isArray(r?.permissions) && r.permissions.includes(c)));
+        }),
       });
 
       if (!res.success) {
@@ -78,7 +92,7 @@ export function CreateAdminModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -87,7 +101,7 @@ export function CreateAdminModal({
             <DialogTitle>Add Team Member</DialogTitle>
           </div>
           <DialogDescription>
-            Add a new team member to the internal platform account. They will sign in via secure Email or Phone OTP.
+            Add a new team member to the internal platform account. They sign in with a secure email or phone code. Choose a role, then add extra permissions if they need more.
           </DialogDescription>
         </DialogHeader>
 
@@ -130,6 +144,16 @@ export function CreateAdminModal({
               onChange={(e) => setPhone(e.target.value)}
             />
           </div>
+
+          {catalog && (
+            <AccessPicker
+              catalog={catalog}
+              role={role}
+              extras={extras}
+              onRole={setRole}
+              onExtras={setExtras}
+            />
+          )}
 
           <DialogFooter className="pt-2">
             <Button
