@@ -434,7 +434,9 @@ export interface ManualInvoiceRow {
   status: ManualInvoiceStatus;
   type: ManualInvoiceType;
   purpose: string;
-  buyer: { accountId: string; name: string; accountType: "CUSTOMER" | "VENDOR" };
+  typeLabel: string | null;
+  /** accountId and accountType are null for someone with no account yet */
+  buyer: { accountId: string | null; name: string; accountType: "CUSTOMER" | "VENDOR" | null };
   issueDate: string | null;
   dueDate: string | null;
   paidAt: string | null;
@@ -454,9 +456,23 @@ export interface ManualLineInput {
   deviceSerial?: string | null;
 }
 
+export interface WalkInBuyer {
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  gstin?: string | null;
+  stateCode?: string | null;
+  addressLine?: string | null;
+  city?: string | null;
+  pincode?: string | null;
+}
+
 export interface ManualInvoiceInput {
-  buyerAccountId: string;
+  /** Send buyerAccountId (a customer or vendor) or buyer (no account yet), not both */
+  buyerAccountId?: string;
+  buyer?: WalkInBuyer;
   type: ManualInvoiceType;
+  typeLabel?: string | null;
   purpose: string;
   notes?: string | null;
   pricesIncludeGst?: boolean;

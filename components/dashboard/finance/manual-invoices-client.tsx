@@ -101,10 +101,10 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
                     <td className="px-4 py-3 font-mono">{r.invoiceNumber ?? "Draft"}</td>
                     <td className="px-4 py-3">
                       <span className="font-medium text-foreground">{r.buyer.name}</span>
-                      <span className="block text-[12px] text-muted-foreground">{r.buyer.accountType === "VENDOR" ? "Vendor" : "Customer"}</span>
+                      <span className="block text-[12px] text-muted-foreground">{r.buyer.accountType === "VENDOR" ? "Vendor" : r.buyer.accountType === "CUSTOMER" ? "Customer" : "No account"}</span>
                     </td>
                     <td className="px-4 py-3">
-                      {TYPE_LABEL[r.type]}
+                      {r.type === "OTHER" && r.typeLabel ? r.typeLabel : TYPE_LABEL[r.type]}
                       <span className="block max-w-xs truncate text-[12px] text-muted-foreground">{r.purpose}</span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{formatDate(r.issueDate ?? r.createdAt)}</td>

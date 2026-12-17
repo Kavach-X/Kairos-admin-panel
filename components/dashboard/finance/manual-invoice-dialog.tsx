@@ -34,7 +34,7 @@ const TYPES: Array<{ value: ManualInvoiceType; label: string; hint: string }> = 
   { value: "HARDWARE_SALE", label: "Hardware sale", hint: "A device sold once, outside the subscription. Carries GST." },
   { value: "SECURITY_DEPOSIT", label: "Security deposit", hint: "Money held against devices in a vendor's custody. No GST: prints as a deposit receipt." },
   { value: "SERVICE", label: "Service", hint: "Installation, a site visit or any other service. Carries GST." },
-  { value: "OTHER", label: "Other", hint: "Anything else you need on record." },
+  { value: "OTHER", label: "Other", hint: "Anything else, like a pre-booking. Say what it is below." },
 ];
 const MODES: Array<{ value: ManualPaymentMode; label: string }> = [
   { value: "CASH", label: "Cash" },
@@ -78,12 +78,18 @@ export function ManualInvoiceDialog({ party: preset, onClose, onCreated }: { par
 
   React.useEffect(() => {
     let cancelled = false;
-    Promise.all([getFinanceSettingsAction(), getGstStatesAction()]).then(([c, s]) => {
-      if (cancelled) return;
-      if (c.success && c.data) setSettings(c.data.manualInvoice);
-      else setLoadError(c.error || "Could not load the invoice settings");
-      if (s.success && s.data) setStates(s.data);
-    });
+    Promise.all([getFinanceSettingsAction(), getGstStatesAction()])
+      .then(([c, s]) => {
+        if (cancelled) return;
+        // An older backend answers without `manualInvoice`; without this check the spinner would never stop
+        if (c.success && c.data?.manualInvoice) setSettings(c.data.manualInvoice);
+        else if (c.success) setLoadError("The server does not have manual invoices yet. Restart or redeploy the backend.");
+        else setLoadError(c.error || "Could not load the invoice settings");
+        if (s.success && s.data) setStates(s.data);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Could not reach the server. Check that the backend is running.");
+      });
     return () => {
       cancelled = true;
     };
@@ -118,7 +124,11 @@ export function ManualInvoiceDialog({ party: preset, onClose, onCreated }: { par
 }
 
 export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated }: { settings: ManualInvoiceSettings; states: GstState[]; preset?: PartyPreset; onClose: () => void; onCreated?: (doc: ManualInvoiceDoc) => void }) {
-  const [kind, setKind] = React.useState<"CUSTOMER" | "VENDOR">(preset?.accountType ?? "CUSTOMER");
+  const [kind, setKind] = React.useState<"CUSTOMER" | "VENDOR" | "NEW">(preset?.accountType ?? "CUSTOMER");
+  // Someone with no account yet (a pre-booking, a one-off sale): billed by the details typed in
+  const [walkIn, setWalkIn] = React.useState({ name: "", phone: "", email: "", gstin: "", stateCode: "", addressLine: "", city: "", pincode: "" });
+  const setWalk = (patch: Partial<typeof walkIn>) => setWalkIn((w) => ({ ...w, ...patch }));
+  const [typeLabel, setTypeLabel] = React.useState("");
   const [party, setParty] = React.useState<InvoiceParty | PartyPreset | null>(preset ?? null);
   const [type, setType] = React.useState<ManualInvoiceType>("HARDWARE_SALE");
   const [purpose, setPurpose] = React.useState("");
@@ -142,7 +152,9 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
 
   const deposit = type === "SECURITY_DEPOSIT";
   const hasGst = !deposit && lines.some((l) => Number(l.rate) > 0);
-  const needsState = hasGst && party !== null && "needsPlaceOfSupply" in party && party.needsPlaceOfSupply;
+  const walkInGstin = walkIn.gstin.trim().toUpperCase();
+  const needsState =
+    hasGst && (kind === "NEW" ? walkInGstin.length < 15 && !walkIn.stateCode : party !== null && "needsPlaceOfSupply" in party && party.needsPlaceOfSupply);
   const amounts = lines.map((l) => lineAmounts(l, deposit ? false : includeGst));
   const taxable = amounts.reduce((a, x) => a + x.taxable, 0);
   const gst = amounts.reduce((a, x) => a + x.gst, 0);
@@ -151,6 +163,7 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
   const found = React.useRef(new Map<string, InvoiceParty>());
   const search = React.useCallback(
     async (q: string): Promise<SearchableOption[]> => {
+      if (kind === "NEW") return [];
       const res = await getInvoicePartiesAction({ type: kind, search: q, limit: 20 });
       if (!res.success || !res.data) return [];
       for (const p of res.data.items) found.current.set(p.accountId, p);
@@ -160,7 +173,7 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
   );
   const pick = (value: string, opt?: SearchableOption) => {
     if (!opt) return;
-    setParty(found.current.get(value) ?? { accountId: value, name: opt.label, accountType: kind });
+    setParty(found.current.get(value) ?? { accountId: value, name: opt.label, accountType: kind === "VENDOR" ? "VENDOR" : "CUSTOMER" });
   };
 
   const changeType = (t: ManualInvoiceType) => {
@@ -178,7 +191,13 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
   const setLine = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
 
   const problem = (): string | null => {
-    if (!party) return "Choose who this invoice is for.";
+    if (kind === "NEW") {
+      if (walkIn.name.trim().length < 2) return "Enter the name of the person or company.";
+      if (walkInGstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(walkInGstin)) return "The GSTIN must be 15 characters.";
+      if (walkIn.pincode && !/^\d{6}$/.test(walkIn.pincode)) return "The pincode must be 6 digits.";
+      if (deposit) return "A security deposit needs a vendor or customer account.";
+    } else if (!party) return "Choose who this invoice is for.";
+    if (type === "OTHER" && typeLabel.trim().length > 0 && typeLabel.trim().length < 2) return "Say what the invoice is for in a few more letters, or leave it empty.";
     if (purpose.trim().length < 3) return "Say what this invoice is for.";
     for (const [i, l] of lines.entries()) {
       if (l.description.trim().length < 2) return `Item ${i + 1}: add a description.`;
@@ -197,8 +216,22 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
     setError(null);
     setBusy(issueNow ? "issue" : "draft");
     const input: ManualInvoiceInput = {
-      buyerAccountId: party!.accountId,
+      ...(kind === "NEW"
+        ? {
+            buyer: {
+              name: walkIn.name.trim(),
+              phone: walkIn.phone.trim() || null,
+              email: walkIn.email.trim() || null,
+              gstin: walkInGstin || null,
+              stateCode: !walkInGstin && walkIn.stateCode ? walkIn.stateCode : null,
+              addressLine: walkIn.addressLine.trim() || null,
+              city: walkIn.city.trim() || null,
+              pincode: walkIn.pincode.trim() || null,
+            },
+          }
+        : { buyerAccountId: party!.accountId }),
       type,
+      typeLabel: type === "OTHER" ? typeLabel.trim() || null : null,
       purpose: purpose.trim(),
       notes: notes.trim() || null,
       pricesIncludeGst: deposit ? false : includeGst,
@@ -245,20 +278,24 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
           ) : (
             <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
               <div className={`${SEGMENT_TRACK} h-9`}>
-                {(["CUSTOMER", "VENDOR"] as const).map((k) => (
+                {(["CUSTOMER", "VENDOR", "NEW"] as const).map((k) => (
                   <button
                     key={k}
                     type="button"
                     onClick={() => {
                       setKind(k);
                       setParty(null);
+                      if (k === "NEW" && type === "SECURITY_DEPOSIT") changeType("HARDWARE_SALE");
                     }}
                     className={`${segmentItem(kind === k)} h-8 px-3`}
                   >
-                    {k === "CUSTOMER" ? "Customer" : "Vendor"}
+                    {k === "CUSTOMER" ? "Customer" : k === "VENDOR" ? "Vendor" : "No account yet"}
                   </button>
                 ))}
               </div>
+              {kind === "NEW" ? (
+                <p className="text-[12px] text-muted-foreground">For someone who is not a customer or vendor yet, like a pre-booking. Type their details below.</p>
+              ) : (
               <SearchableSelect
                 key={kind}
                 value={party?.accountId ?? ""}
@@ -268,6 +305,50 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
                 placeholder={kind === "CUSTOMER" ? "Search a customer by name..." : "Search a vendor by name or code..."}
                 searchPlaceholder="Type a name..."
               />
+              )}
+            </div>
+          )}
+          {!preset && kind === "NEW" && (
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className={LABEL}>Name (person or company)</label>
+                <input className={FIELD} value={walkIn.name} onChange={(e) => setWalk({ name: e.target.value })} maxLength={200} aria-label="Buyer name" />
+              </div>
+              <div>
+                <label className={LABEL}>Phone (optional)</label>
+                <input className={FIELD} value={walkIn.phone} onChange={(e) => setWalk({ phone: e.target.value })} maxLength={20} />
+              </div>
+              <div>
+                <label className={LABEL}>Email (optional)</label>
+                <input className={FIELD} type="email" value={walkIn.email} onChange={(e) => setWalk({ email: e.target.value })} maxLength={200} />
+              </div>
+              <div>
+                <label className={LABEL}>GSTIN (optional)</label>
+                <input className={`${FIELD} font-mono uppercase`} value={walkIn.gstin} onChange={(e) => setWalk({ gstin: e.target.value })} maxLength={15} />
+              </div>
+              <div>
+                <label className={LABEL}>State{walkInGstin.length >= 15 ? " (from GSTIN)" : ""}</label>
+                <select className={FIELD} value={walkIn.stateCode} disabled={walkInGstin.length >= 15} onChange={(e) => setWalk({ stateCode: e.target.value })}>
+                  <option value="">Choose a state...</option>
+                  {states.map((st) => (
+                    <option key={st.code} value={st.code}>
+                      {st.name} ({st.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className={LABEL}>Address (optional)</label>
+                <input className={FIELD} value={walkIn.addressLine} onChange={(e) => setWalk({ addressLine: e.target.value })} maxLength={300} />
+              </div>
+              <div>
+                <label className={LABEL}>City (optional)</label>
+                <input className={FIELD} value={walkIn.city} onChange={(e) => setWalk({ city: e.target.value })} maxLength={100} />
+              </div>
+              <div>
+                <label className={LABEL}>Pincode (optional)</label>
+                <input className={FIELD} value={walkIn.pincode} onChange={(e) => setWalk({ pincode: e.target.value.replace(/\D/g, "") })} maxLength={6} inputMode="numeric" />
+              </div>
             </div>
           )}
         </section>
@@ -278,7 +359,7 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
             <div>
               <label className={LABEL}>Type</label>
               <select className={FIELD} value={type} onChange={(e) => changeType(e.target.value as ManualInvoiceType)}>
-                {TYPES.map((t) => (
+                {TYPES.filter((t) => !(kind === "NEW" && t.value === "SECURITY_DEPOSIT")).map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
@@ -290,6 +371,12 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
               <input className={FIELD} value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} placeholder="One-time sale of 2 EdgeBox units" />
             </div>
           </div>
+          {type === "OTHER" && (
+            <div className="mt-2">
+              <label className={LABEL}>What is it? (optional, shown on the invoice)</label>
+              <input className={FIELD} value={typeLabel} onChange={(e) => setTypeLabel(e.target.value)} maxLength={60} placeholder="Pre-booking" aria-label="What kind of invoice" />
+            </div>
+          )}
           <p className="mt-1.5 text-[12px] text-muted-foreground">{typeHint}</p>
         </section>
 
@@ -391,7 +478,7 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[12px] text-muted-foreground">This person has no state on file, and the invoice has GST.</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{kind === "NEW" ? "GST needs a state. Give a GSTIN or a state." : "This person has no state on file, and the invoice has GST."}</p>
           </div>
         )}
 
