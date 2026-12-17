@@ -129,7 +129,7 @@ function TaxBox({ vendorId, tax, onSaved }: { vendorId: string; tax: VendorTaxIn
       <p className="text-[12px] text-muted-foreground">
         {tax.gstin
           ? "GST-registered: we prepare their commission tax invoice for them at each settlement. They download it from their app."
-          : "No GSTIN: their commission is split into value + GST the same way, and they get a commission statement instead of a tax invoice."}
+          : "No GSTIN: their commission is split into value + GST the same way, and they get a commission bill (no GSTIN on it) instead of a tax invoice."}
       </p>
       <details className="rounded-md border border-border/60 p-2.5 text-xs" open={!!cert}>
         <summary className="cursor-pointer font-medium text-foreground">Lower-deduction certificate{cert ? ` · ${percentFromBps(cert.rateBps)}` : ""}</summary>

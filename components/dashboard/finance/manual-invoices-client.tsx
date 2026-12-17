@@ -34,6 +34,7 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
   // Arriving (or re-arriving from Ctrl+K while already here) with ?new=1 opens the form, without an effect
   const creating = creatingByClick || params.get("new") === "1";
   const [doc, setDoc] = React.useState<InvoiceRef | null>(null);
+  const [copyId, setCopyId] = React.useState<string | null>(null);
   const term = search.trim().toLowerCase();
 
   const count = (s: Tab) => (s === "ALL" ? invoices.length : invoices.filter((i) => i.status === s).length);
@@ -114,7 +115,12 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
                         {STATUS[r.status].label}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      {r.status !== "DRAFT" && (
+                        <Button size="sm" variant="ghost" className="mr-1 h-7 px-2 text-[12px] font-normal" onClick={(e) => { e.stopPropagation(); setCopyId(r.id); }}>
+                          Copy to new
+                        </Button>
+                      )}
                       <ManualInvoiceActions id={r.id} number={r.invoiceNumber} status={r.status} onChanged={() => router.refresh()} />
                     </td>
                   </tr>
@@ -126,6 +132,7 @@ export function ManualInvoicesClient({ invoices, loadFailed }: { invoices: Manua
       </div>
       {invoices.length >= 200 && <p className="text-[12px] text-muted-foreground">Showing the latest 200.</p>}
       {creating && <ManualInvoiceDialog onClose={() => { setCreating(false); if (params.get("new")) router.replace(pathname); }} onCreated={() => router.refresh()} />}
+      {copyId && <ManualInvoiceDialog copyFromId={copyId} onClose={() => setCopyId(null)} onCreated={() => router.refresh()} />}
       <InvoicePreviewDialog open={doc} onClose={() => setDoc(null)} />
     </div>
   );

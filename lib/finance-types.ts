@@ -196,6 +196,20 @@ export interface Paged<T> {
   pagination: { page: number; limit: number; total: number; totalPages: number; hasNext: boolean; hasPrev: boolean };
 }
 
+/** One-time sales (hardware, services, pre-bookings), kept beside the subscription invoices. Deposits are money held, not sales. */
+export interface ManualTotals {
+  count: number;
+  taxablePaise: number;
+  gstPaise: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  igstPaise: number;
+  totalPaise: number;
+  unpaidCount: number;
+  unpaidPaise: number;
+  deposits: { heldPaise: number; heldCount: number; unpaidPaise: number };
+}
+
 export interface FinanceDashboard {
   generatedAt: string;
   readiness: { invoicingReady: boolean; missing: string[] };
@@ -204,11 +218,13 @@ export interface FinanceDashboard {
     commission: { accruedPaise: number; commissionPaise: number; bonusPaise: number; onHoldPaise: number; payablePaise: number };
     vendorsWithRunningDeal: number;
     vendorsTotal: number;
+    manualInvoices: ManualTotals;
   };
-  thisMonth: { month: string; invoicedPaise: number; gstPaise: number; count: number; previousInvoicedPaise: number; previousCount: number };
+  thisMonth: { month: string; invoicedPaise: number; gstPaise: number; count: number; previousInvoicedPaise: number; previousCount: number; manualInvoicedPaise: number; manualCount: number };
   months: Array<{
     month: string;
     invoices: { count: number; taxablePaise: number; gstPaise: number; totalPaise: number };
+    manualInvoices: { count: number; taxablePaise: number; gstPaise: number; totalPaise: number };
     commission: { commissionPaise: number; bonusPaise: number };
   }>;
   gstSplit: { cgstPaise: number; sgstPaise: number; igstPaise: number };
@@ -292,8 +308,8 @@ export interface PayoutStatementRow {
   /** The commission tax invoice we generated for a GST-registered vendor, in the vendor's own series. Null for an unregistered vendor. */
   invoiceNumber: string | null;
   invoiceDate: string | null;
-  /** A GST tax invoice for a registered vendor, or a plain commission statement for one who is not. */
-  documentType: "TAX_INVOICE" | "COMMISSION_STATEMENT";
+  /** The vendor's bill to us: a GST tax invoice for a vendor with a GSTIN, a commission bill for one without. */
+  documentType: "TAX_INVOICE" | "COMMISSION_BILL";
   withdrawalId: string | null;
   withdrawalNumber: string | null;
   withdrawalStatus: WithdrawalStatus | null;
@@ -483,6 +499,18 @@ export interface ManualInvoiceInput {
   issueDate?: string;
   payment?: { paymentMode: ManualPaymentMode; paymentReference?: string | null; paidAt?: string };
   idempotencyKey?: string;
+}
+
+/** An existing invoice, as the "Copy to new invoice" button needs it to pre-fill the form. */
+export interface ManualInvoiceCopy {
+  id: string;
+  type: ManualInvoiceType;
+  typeLabel: string;
+  purpose: string;
+  notes: string | null;
+  pricesIncludeGst: boolean;
+  buyer: { accountId: string | null; accountType: "CUSTOMER" | "VENDOR" | null; legalName: string; phone?: string | null; email?: string | null; gstin: string | null; stateCode: string | null; addressLine: string | null; city: string | null; pincode: string | null };
+  items: Array<{ description: string; sacCode: string | null; quantity: number; unitPricePaise: number; gstRatePercent: number; deviceSerial: string | null }>;
 }
 
 /** The part of the invoice document the screens need (the full document is printed by the backend). */

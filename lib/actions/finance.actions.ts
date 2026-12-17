@@ -15,6 +15,7 @@ import type {
   AccountTransactions,
   InvoiceParty,
   InvoiceRow,
+  ManualInvoiceCopy,
   ManualInvoiceDoc,
   ManualInvoiceInput,
   ManualInvoiceRow,
@@ -203,6 +204,13 @@ export async function deleteManualInvoiceAction(id: string) {
   const res = await financeCall<{ deleted: boolean }>(`/manual-invoices/${encodeURIComponent(id)}`, json("DELETE"), "Failed to delete the draft");
   if (res.success) refreshInvoices();
   return res;
+}
+/** Every outward invoice (subscription and manual) as a spreadsheet for the accountant. */
+export async function getSalesRegisterCsvAction(p: { from?: string; to?: string } = {}) {
+  return financeHtml(`/sales-register${qs({ ...p, format: "csv" })}`, "Failed to build the sales register");
+}
+export async function getManualInvoiceAction(id: string) {
+  return financeCall<ManualInvoiceCopy>(`/manual-invoices/${encodeURIComponent(id)}`, undefined, "Failed to load the invoice");
 }
 export async function getManualInvoiceHtmlAction(id: string) {
   return financeHtml(`/manual-invoices/${encodeURIComponent(id)}?format=html`, "Failed to load the invoice");

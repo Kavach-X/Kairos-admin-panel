@@ -227,7 +227,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
                   <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">{formatRupees(x.netPaise)}</td>
                   <td className="px-4 py-3">
                     <Link href={`/dashboard/finance/payouts/${x.id}`} className="font-mono text-foreground hover:underline">
-                      {x.invoiceNumber ?? "Commission statement"}
+                      {x.invoiceNumber ?? "Commission bill"}
                     </Link>
                   </td>
                 </tr>

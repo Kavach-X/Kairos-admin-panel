@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/dashboard/list-page";
 import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { CardShell, Legend } from "@/components/dashboard/analytics/viz";
-import { runFinanceRetryAction, runFinanceScanAction } from "@/lib/actions/finance.actions";
+import { getSalesRegisterCsvAction, runFinanceRetryAction, runFinanceScanAction } from "@/lib/actions/finance.actions";
 import type { FinanceConfig, FinanceDashboard } from "@/lib/finance-types";
 import { compactRupees, formatDate, formatRupees, monthLabel } from "./finance-ui";
 
@@ -66,7 +66,10 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
   const gstTotal = gst.cgstPaise + gst.sgstPaise + gst.igstPaise;
   const funnel = d.referralFunnel;
   const maxEarned = Math.max(1, ...d.topVendors.map((v) => v.earnedPaise));
-  const priceData = d.months.map((m) => ({ label: monthLabel(m.month), price: m.invoices.taxablePaise, gst: m.invoices.gstPaise }));
+  // One-time sales are counted with the subscription invoices on this screen (deposits are not sales)
+  const priceData = d.months.map((m) => ({ label: monthLabel(m.month), price: m.invoices.taxablePaise + m.manualInvoices.taxablePaise, gst: m.invoices.gstPaise + m.manualInvoices.gstPaise }));
+  const cur = d.months[d.months.length - 1];
+  const mi = t.manualInvoices;
   const commissionData = d.months.map((m) => ({ label: monthLabel(m.month), commission: m.commission.commissionPaise, bonus: m.commission.bonusPaise }));
   const allGood = d.readiness.invoicingReady && d.attention.needsAttention === 0 && d.attention.unfinished === 0;
   const holdDays = config?.holdDays ?? 7;
@@ -106,10 +109,20 @@ export function FinanceOverviewClient({ dashboard, config }: { dashboard: Financ
 
       {/* Numbers that matter */}
       <StatGroup>
-        <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise)} note={`${d.thisMonth.count} invoices`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise} prev={d.thisMonth.previousInvoicedPaise} />} info="Everything invoiced this calendar month (IST), with GST." />
-        <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
+        <StatTile label="Invoiced this month" value={formatRupees(d.thisMonth.invoicedPaise + d.thisMonth.manualInvoicedPaise)} note={`${d.thisMonth.count + d.thisMonth.manualCount} invoices${d.thisMonth.manualCount ? ` · ${d.thisMonth.manualCount} one-time` : ""}`} footer={<MoneyDelta now={d.thisMonth.invoicedPaise + d.thisMonth.manualInvoicedPaise} prev={d.thisMonth.previousInvoicedPaise + (d.months[d.months.length - 2]?.manualInvoices.totalPaise ?? 0)} />} info="Subscription invoices plus one-time invoices (devices, services, pre-bookings) this calendar month (IST), with GST. Security deposits are not counted." />
+        <StatTile label="GST collected this month" value={formatRupees(d.thisMonth.gstPaise + cur.manualInvoices.gstPaise)} note={`all time ${compactRupees(t.invoices.gstPaise + mi.gstPaise)}`} info="The GST part of this month's invoices. It is the amount you owe the government for these sales." />
         <StatTile label="Vendor commission earned" value={formatRupees(t.commission.accruedPaise)} note={`${compactRupees(t.commission.commissionPaise)} commission · ${compactRupees(t.commission.bonusPaise)} bonus`} info="All commission and bonus vendors have earned so far, before any tax deduction." />
         <StatTile label="Awaiting settlement" value={formatRupees(t.commission.payablePaise)} note={`${formatRupees(t.commission.onHoldPaise)} on hold`} info={`Earned and past the ${holdDays}-day hold, before any tax deduction and not in a settlement statement yet. It is settled on the 1st of the month; withdrawals are approved under Payments & withdrawals.`} />
+      </StatGroup>
+
+      {/* One-time invoices: devices, services, pre-bookings and deposits */}
+      <StatGroup>
+        <StatTile label="One-time sales" value={formatRupees(mi.totalPaise)} note={`${mi.count} invoices · ${compactRupees(mi.gstPaise)} GST`} info="All issued one-time invoices that are not cancelled (hardware, services, pre-bookings). Already included in the invoiced and GST figures above." />
+        <StatTile label="One-time invoices unpaid" value={formatRupees(mi.unpaidPaise)} note={`${mi.unpaidCount} waiting for payment`} info="Issued one-time invoices that have not been marked paid." />
+        <StatTile label="Deposits held" value={formatRupees(mi.deposits.heldPaise)} note={`${mi.deposits.heldCount} paid deposits`} info="Security deposits received. This is money we hold for vendors, not income, and it carries no GST." />
+        <div className="flex items-center justify-end">
+          <SalesRegisterButton />
+        </div>
       </StatGroup>
 
       {/* Trends */}
@@ -292,6 +305,29 @@ function Banner({ tone, title, children, action }: { tone: "warn" | "bad" | "inf
       </div>
       {action}
     </div>
+  );
+}
+
+/** The accountant's spreadsheet: every outward invoice for a date range, cancelled ones marked. */
+function SalesRegisterButton() {
+  const [busy, setBusy] = React.useState(false);
+  const download = async () => {
+    setBusy(true);
+    const res = await getSalesRegisterCsvAction({});
+    setBusy(false);
+    if (!res.success || res.data == null) return toast.error(res.error || "Could not build the sales register");
+    const url = URL.createObjectURL(new Blob([res.data], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sales-register.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <Button type="button" variant="outline" size="sm" onClick={download} disabled={busy} className="h-8 gap-1.5 text-xs font-normal">
+      {busy && <Loader2 className="size-3.5 animate-spin" />}
+      Download sales register (CSV)
+    </Button>
   );
 }
 

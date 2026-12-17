@@ -93,7 +93,7 @@ export function PayoutDetailClient({ initial }: { initial: PayoutStatementDetail
         </SectionCard>
 
         <SectionCard
-          title={s.documentType === "TAX_INVOICE" ? "The vendor's tax invoice" : "The vendor's commission statement"}
+          title={s.documentType === "TAX_INVOICE" ? "The vendor's tax invoice" : "The vendor's commission bill"}
           subtitle={s.documentType === "TAX_INVOICE" ? "We prepare it for the vendor, with the vendor as the supplier, in the vendor's own number series. They download it from their app." : "The vendor is not GST-registered, so this is a statement, not a tax invoice. They download it from their app."}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">

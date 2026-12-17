@@ -6,9 +6,9 @@ import { Loader2, Plus, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
-import { createManualInvoiceAction, getFinanceSettingsAction, getInvoicePartiesAction } from "@/lib/actions/finance.actions";
+import { createManualInvoiceAction, getFinanceSettingsAction, getInvoicePartiesAction, getManualInvoiceAction } from "@/lib/actions/finance.actions";
 import { getGstStatesAction } from "@/lib/actions/billing.actions";
-import type { InvoiceParty, ManualInvoiceDoc, ManualInvoiceInput, ManualInvoiceSettings, ManualInvoiceType, ManualPaymentMode } from "@/lib/finance-types";
+import type { InvoiceParty, ManualInvoiceCopy, ManualInvoiceDoc, ManualInvoiceInput, ManualInvoiceSettings, ManualInvoiceType, ManualPaymentMode } from "@/lib/finance-types";
 import type { GstState } from "@/lib/types";
 import { ErrorBox, formatRupees, inputDate, startOfIstDay } from "./finance-ui";
 import { SEGMENT_TRACK, segmentItem } from "@/components/dashboard/list-page";
@@ -36,6 +36,10 @@ const TYPES: Array<{ value: ManualInvoiceType; label: string; hint: string }> = 
   { value: "SERVICE", label: "Service", hint: "Installation, a site visit or any other service. Carries GST." },
   { value: "OTHER", label: "Other", hint: "Anything else, like a pre-booking. Say what it is below." },
 ];
+/** Pre-booking is not a type of its own: it is saved as OTHER with the name "Pre-booking", so reports group it under Other. */
+const PRE_BOOKING = "PRE_BOOKING";
+const TYPE_OPTIONS: Array<{ value: string; label: string }> = TYPES.flatMap((t) => (t.value === "HARDWARE_SALE" ? [t, { value: PRE_BOOKING, label: "Pre-booking" }] : [t]));
+const PRE_BOOKING_HINT = "An advance for a device that will be delivered later. Saved under Other, named Pre-booking.";
 const MODES: Array<{ value: ManualPaymentMode; label: string }> = [
   { value: "CASH", label: "Cash" },
   { value: "BANK_TRANSFER", label: "Bank transfer" },
@@ -71,16 +75,19 @@ function lineAmounts(l: Line, includeGst: boolean) {
   return { taxable: amount, gst: Math.round((amount * rate) / 100) };
 }
 
-export function ManualInvoiceDialog({ party: preset, onClose, onCreated }: { party?: PartyPreset; onClose: () => void; onCreated?: (doc: ManualInvoiceDoc) => void }) {
+export function ManualInvoiceDialog({ party: preset, copyFromId, onClose, onCreated }: { party?: PartyPreset; copyFromId?: string; onClose: () => void; onCreated?: (doc: ManualInvoiceDoc) => void }) {
   const [settings, setSettings] = React.useState<ManualInvoiceSettings | null>(null);
+  const [copy, setCopy] = React.useState<ManualInvoiceCopy | null>(null);
   const [states, setStates] = React.useState<GstState[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
-    Promise.all([getFinanceSettingsAction(), getGstStatesAction()])
-      .then(([c, s]) => {
+    Promise.all([getFinanceSettingsAction(), getGstStatesAction(), copyFromId ? getManualInvoiceAction(copyFromId) : Promise.resolve(null)])
+      .then(([c, s, src]) => {
         if (cancelled) return;
+        if (src && !src.success) return setLoadError(src.error || "Could not load the invoice to copy");
+        if (src?.data) setCopy(src.data);
         // An older backend answers without `manualInvoice`; without this check the spinner would never stop
         if (c.success && c.data?.manualInvoice) setSettings(c.data.manualInvoice);
         else if (c.success) setLoadError("The server does not have manual invoices yet. Restart or redeploy the backend.");
@@ -93,14 +100,14 @@ export function ManualInvoiceDialog({ party: preset, onClose, onCreated }: { par
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [copyFromId]);
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="w-[min(1120px,96vw)] max-w-6xl gap-0 p-0" showCloseButton={false}>
         <div className="flex items-start justify-between border-b border-border/60 px-6 py-4">
           <div>
-            <DialogTitle className="text-base font-semibold">Create invoice</DialogTitle>
+            <DialogTitle className="text-base font-semibold">{copyFromId ? "New invoice from a copy" : "Create invoice"}</DialogTitle>
             <DialogDescription className="text-xs">For a one-time sale, a deposit or a service. Subscriptions are billed automatically and separately.</DialogDescription>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -117,24 +124,34 @@ export function ManualInvoiceDialog({ party: preset, onClose, onCreated }: { par
             <Loader2 className="size-5 animate-spin" />
           </div>
         )}
-        {settings && <ManualInvoiceForm settings={settings} states={states} preset={preset} onClose={onClose} onCreated={onCreated} />}
+        {settings && <ManualInvoiceForm settings={settings} states={states} preset={preset} copy={copy} onClose={onClose} onCreated={onCreated} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated }: { settings: ManualInvoiceSettings; states: GstState[]; preset?: PartyPreset; onClose: () => void; onCreated?: (doc: ManualInvoiceDoc) => void }) {
-  const [kind, setKind] = React.useState<"CUSTOMER" | "VENDOR" | "NEW">(preset?.accountType ?? "CUSTOMER");
+export function ManualInvoiceForm({ settings, states, preset, copy, onClose, onCreated }: { settings: ManualInvoiceSettings; states: GstState[]; preset?: PartyPreset; copy?: ManualInvoiceCopy | null; onClose: () => void; onCreated?: (doc: ManualInvoiceDoc) => void }) {
+  // Copying an invoice starts the form from it: same buyer and items, today's date, nothing paid
+  const cb = copy?.buyer;
+  const [kind, setKind] = React.useState<"CUSTOMER" | "VENDOR" | "NEW">(preset?.accountType ?? (cb ? (cb.accountId ? (cb.accountType ?? "CUSTOMER") : "NEW") : "CUSTOMER"));
   // Someone with no account yet (a pre-booking, a one-off sale): billed by the details typed in
-  const [walkIn, setWalkIn] = React.useState({ name: "", phone: "", email: "", gstin: "", stateCode: "", addressLine: "", city: "", pincode: "" });
+  const [walkIn, setWalkIn] = React.useState({
+    name: cb && !cb.accountId ? cb.legalName : "", phone: cb?.phone ?? "", email: cb?.email ?? "", gstin: cb && !cb.accountId ? (cb.gstin ?? "") : "",
+    stateCode: cb && !cb.accountId && !cb.gstin ? (cb.stateCode ?? "") : "", addressLine: cb?.addressLine ?? "", city: cb?.city ?? "", pincode: cb?.pincode ?? "",
+  });
   const setWalk = (patch: Partial<typeof walkIn>) => setWalkIn((w) => ({ ...w, ...patch }));
-  const [typeLabel, setTypeLabel] = React.useState("");
-  const [party, setParty] = React.useState<InvoiceParty | PartyPreset | null>(preset ?? null);
-  const [type, setType] = React.useState<ManualInvoiceType>("HARDWARE_SALE");
-  const [purpose, setPurpose] = React.useState("");
-  const [notes, setNotes] = React.useState("");
-  const [lines, setLines] = React.useState<Line[]>(() => [emptyLine(settings, "HARDWARE_SALE")]);
-  const [includeGst, setIncludeGst] = React.useState(settings.pricesIncludeGst);
+  const [typeLabel, setTypeLabel] = React.useState(copy?.type === "OTHER" && copy.typeLabel !== "Pre-booking" && copy.typeLabel !== "Other" ? copy.typeLabel : "");
+  const [preBooking, setPreBooking] = React.useState(copy?.type === "OTHER" && copy.typeLabel === "Pre-booking");
+  const [party, setParty] = React.useState<InvoiceParty | PartyPreset | null>(preset ?? (cb?.accountId ? ({ accountId: cb.accountId, name: cb.legalName, accountType: cb.accountType ?? "CUSTOMER", needsPlaceOfSupply: !cb.stateCode } as PartyPreset) : null));
+  const [type, setType] = React.useState<ManualInvoiceType>(copy?.type ?? "HARDWARE_SALE");
+  const [purpose, setPurpose] = React.useState(copy?.purpose ?? "");
+  const [notes, setNotes] = React.useState(copy?.notes ?? "");
+  const [lines, setLines] = React.useState<Line[]>(() =>
+    copy
+      ? copy.items.map((i) => ({ key: newKey(), description: i.description, hsn: i.sacCode ?? "", quantity: String(i.quantity), price: String(i.unitPricePaise / 100), rate: String(i.gstRatePercent), serial: i.deviceSerial }))
+      : [emptyLine(settings, "HARDWARE_SALE")]
+  );
+  const [includeGst, setIncludeGst] = React.useState(copy ? copy.pricesIncludeGst : settings.pricesIncludeGst);
   // Fixed when the form opens (a lazy initial value, so nothing impure runs while rendering)
   const [{ today, earliest, idempotencyKey }] = React.useState(() => ({
     today: inputDate(new Date().toISOString()),
@@ -231,7 +248,7 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
           }
         : { buyerAccountId: party!.accountId }),
       type,
-      typeLabel: type === "OTHER" ? typeLabel.trim() || null : null,
+      typeLabel: type === "OTHER" ? (preBooking ? "Pre-booking" : typeLabel.trim() || null) : null,
       purpose: purpose.trim(),
       notes: notes.trim() || null,
       pricesIncludeGst: deposit ? false : includeGst,
@@ -358,8 +375,16 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
           <div className="grid gap-2 sm:grid-cols-[200px_minmax(0,1fr)]">
             <div>
               <label className={LABEL}>Type</label>
-              <select className={FIELD} value={type} onChange={(e) => changeType(e.target.value as ManualInvoiceType)}>
-                {TYPES.filter((t) => !(kind === "NEW" && t.value === "SECURITY_DEPOSIT")).map((t) => (
+              <select
+                className={FIELD}
+                value={preBooking ? PRE_BOOKING : type}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setPreBooking(v === PRE_BOOKING);
+                  changeType(v === PRE_BOOKING ? "OTHER" : (v as ManualInvoiceType));
+                }}
+              >
+                {TYPE_OPTIONS.filter((t) => !(kind === "NEW" && t.value === "SECURITY_DEPOSIT")).map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
                   </option>
@@ -371,13 +396,13 @@ export function ManualInvoiceForm({ settings, states, preset, onClose, onCreated
               <input className={FIELD} value={purpose} onChange={(e) => setPurpose(e.target.value)} maxLength={500} placeholder="One-time sale of 2 EdgeBox units" />
             </div>
           </div>
-          {type === "OTHER" && (
+          {type === "OTHER" && !preBooking && (
             <div className="mt-2">
               <label className={LABEL}>What is it? (optional, shown on the invoice)</label>
               <input className={FIELD} value={typeLabel} onChange={(e) => setTypeLabel(e.target.value)} maxLength={60} placeholder="Pre-booking" aria-label="What kind of invoice" />
             </div>
           )}
-          <p className="mt-1.5 text-[12px] text-muted-foreground">{typeHint}</p>
+          <p className="mt-1.5 text-[12px] text-muted-foreground">{preBooking ? PRE_BOOKING_HINT : typeHint}</p>
         </section>
 
         <section>
