@@ -148,7 +148,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
       </StatGroup>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <SectionCard title="Where it is paid" subtitle="Fixed when the withdrawal is approved.">
+        <SectionCard title="Where it is paid" subtitle="The account the vendor chose. It is checked again when you approve.">
           {w.payoutAccount ? (
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-xs">
               <dt className="text-muted-foreground">Account holder</dt>
@@ -170,7 +170,7 @@ export function WithdrawalDetailClient({ initial }: { initial: WithdrawalDetail 
               </dd>
             </dl>
           ) : (
-            <p className="text-xs text-muted-foreground">The bank account is chosen when you approve. The vendor needs one that you have checked.</p>
+            <p className="text-xs text-muted-foreground">The vendor has no bank account that you have checked and that can be used.</p>
           )}
         </SectionCard>
 
