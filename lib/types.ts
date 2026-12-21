@@ -472,7 +472,9 @@ export type EventIncidentStatus =
   | "PROCESSING_AI"
   | "CONFIRMED_ALERT"
   | "DISCARDED_FALSE_ALARM"
-  | "DISMISSED_BY_USER";
+  | "DISMISSED_BY_USER"
+  /** The box never finished the upload (set by backend cleanup). Not an AI verdict. */
+  | "UPLOAD_FAILED";
 
 export interface CameraEventThumbnailItem {
   id: string;
@@ -597,6 +599,10 @@ export interface EventAnalyticsData {
   fleet_total_events: number;
   fleet_confirmed_threats: number;
   fleet_false_alarms_filtered: number;
+  /** Uploads that never finished (UPLOAD_FAILED). Not in the totals above. */
+  fleet_uploads_failed?: number;
+  /** Still PENDING_UPLOAD after 30 minutes. Should be near zero once the cleanup is scheduled. */
+  fleet_pending_uploads_stuck?: number;
   cloud_ai_filtering_accuracy: string;
 }
 
