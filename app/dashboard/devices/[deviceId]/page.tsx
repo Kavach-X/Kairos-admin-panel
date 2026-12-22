@@ -8,6 +8,7 @@ import { DeviceDetailSkeleton } from "@/components/dashboard/page-skeletons";
 import { DeviceEventsSummary } from "@/components/dashboard/devices/device-events-summary";
 import { DeviceTelemetryPanel } from "@/components/dashboard/devices/device-telemetry-panel";
 import { DeviceTunnelPanel } from "@/components/dashboard/devices/device-tunnel-panel";
+import { DeviceRemoteAccessPanel } from "@/components/dashboard/devices/device-remote-access-panel";
 import { DeviceDetailTabs } from "@/components/dashboard/devices/device-detail-tabs";
 import { LastSeen } from "@/components/dashboard/devices/relative-time";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
@@ -130,6 +131,7 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
         hardware={
           <>
             <DeviceTunnelPanel key={device.device_id} deviceId={device.device_id} inventoryStatus={device.inventory_status} />
+            <DeviceRemoteAccessPanel key={`ssh-${device.device_id}`} deviceId={device.device_id} />
             <CardShell title="Subscription">
               <DeviceSubscriptionCard
                 device={{

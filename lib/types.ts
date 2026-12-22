@@ -829,3 +829,20 @@ export interface DeviceCustomerView {
   primaryAction: { type: string; label: string } | null;
   badge?: { type: string; label: string; tone: string } | null;
 }
+
+// ─── Remote SSH access (on-demand window) ───
+export type RemoteAccessMode = "open" | "close" | "status";
+export type RemoteAccessState = "closed" | "pending" | "open" | "failed" | "timeout";
+
+/** GET /devices/:deviceId/remote-access */
+export interface RemoteAccessInfo {
+  state: RemoteAccessState;
+  request_id: string | null;
+  ssh_active: boolean;
+  cloudflared_active: boolean | null;
+  expires_at: string | null;
+  error: string | null;
+  requested_by: string | null;
+  key_fingerprint: string | null;
+  updated_at: string | null;
+}
