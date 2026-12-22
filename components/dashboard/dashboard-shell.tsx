@@ -10,6 +10,7 @@ import { NAV, findNavItem, pageTrail, type NavCountKey, type NavItem } from "@/l
 import { useMyAccess } from "@/components/dashboard/access-context";
 import { getNavCountsAction } from "@/lib/actions/dashboard.actions";
 import { CommandMenu } from "@/components/dashboard/command-menu";
+import { ThemeSwitch } from "@/components/dashboard/theme-toggle";
 
 interface DashboardShellProps {
   /** Per-user sidebar footer; streams in behind its own <Suspense> so the shell stays static. */
@@ -54,6 +55,9 @@ export function DashboardShell({ footer, children }: DashboardShellProps) {
           <Suspense fallback={<span className="text-xs font-medium text-foreground">Home</span>}>
             <Breadcrumb />
           </Suspense>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeSwitch />
+          </div>
         </header>
 
         <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 pb-10 pt-6 md:px-8">{children}</main>

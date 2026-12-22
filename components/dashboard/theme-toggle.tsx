@@ -47,3 +47,20 @@ export function ThemeToggle() {
     </div>
   );
 }
+
+/** One-click light/dark button for the top bar. The icon is chosen by CSS (`dark:`), so it never mismatches on load. */
+export function ThemeSwitch() {
+  const { resolvedTheme, setTheme } = useTheme();
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      aria-label="Toggle light and dark theme"
+      title="Toggle theme"
+      className="relative flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground/80 shadow-xs transition-colors hover:bg-muted hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Sun className="size-[17px] dark:hidden" />
+      <Moon className="hidden size-[17px] dark:block" />
+    </button>
+  );
+}
