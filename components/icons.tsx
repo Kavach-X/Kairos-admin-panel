@@ -97,6 +97,9 @@ import {
   Wifi01Icon,
   WifiOff01Icon,
   Wrench01Icon,
+  ComputerIcon,
+  Moon02Icon,
+  Sun03Icon,
 } from "@hugeicons/core-free-icons";
 
 /**
@@ -119,6 +122,9 @@ function make(icon: IconData, name: string): LucideIcon {
   return C;
 }
 
+export const Sun = make(Sun03Icon, "Sun");
+export const Moon = make(Moon02Icon, "Moon");
+export const Monitor = make(ComputerIcon, "Monitor");
 export const Activity = make(Activity01Icon, "Activity");
 export const AlertCircle = make(AlertCircleIcon, "AlertCircle");
 export const AlertTriangle = make(Alert02Icon, "AlertTriangle");

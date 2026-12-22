@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { AdminPortalContext } from "@/lib/session";
 import { authClient } from "@/lib/auth-client";
 import { signOutAdmin } from "@/lib/actions/auth.actions";
+import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 
 export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalContext }) {
   const router = useRouter();
@@ -92,6 +93,8 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                     <User className="mr-2 size-3.5 stroke-[1.75]" />
                     <span>Account Profile</span>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <ThemeToggle />
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleSignOut}

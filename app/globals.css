@@ -88,6 +88,7 @@
   --viz-seq: #4f6bed;
   --radius: 0.75rem;
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-pop: 0 12px 32px -8px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.06);
   --sidebar: oklch(0.948 0.006 264);
   --sidebar-foreground: oklch(0.3 0.02 264);
   --sidebar-primary: oklch(0.24 0.025 264);
@@ -99,43 +100,46 @@
 }
 
 .dark {
-  --background: oklch(0.165 0.008 264);
-  --foreground: oklch(0.96 0.004 264);
-  --card: oklch(0.2 0.01 264);
-  --card-foreground: oklch(0.96 0.004 264);
-  --popover: oklch(0.21 0.01 264);
-  --popover-foreground: oklch(0.96 0.004 264);
-  --primary: oklch(0.94 0.006 264);
-  --primary-foreground: oklch(0.2 0.01 264);
-  --secondary: oklch(0.26 0.012 264);
-  --secondary-foreground: oklch(0.96 0.004 264);
-  --muted: oklch(0.25 0.012 264);
-  --muted-foreground: oklch(0.7 0.015 264);
-  --accent: oklch(0.27 0.014 264);
-  --accent-foreground: oklch(0.96 0.004 264);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.65 0.14 258);
+  color-scheme: dark;
+  /* Deep ink canvas with a hint of blue; cards sit one step lighter, with a 1px top highlight instead of a heavy shadow. */
+  --background: oklch(0.155 0.01 265);
+  --foreground: oklch(0.955 0.004 265);
+  --card: oklch(0.2 0.012 265);
+  --card-foreground: oklch(0.955 0.004 265);
+  --popover: oklch(0.225 0.013 265);
+  --popover-foreground: oklch(0.955 0.004 265);
+  --primary: oklch(0.95 0.006 265);
+  --primary-foreground: oklch(0.19 0.012 265);
+  --secondary: oklch(0.255 0.014 265);
+  --secondary-foreground: oklch(0.955 0.004 265);
+  --muted: oklch(0.245 0.014 265);
+  --muted-foreground: oklch(0.72 0.016 265);
+  --accent: oklch(0.275 0.016 265);
+  --accent-foreground: oklch(0.955 0.004 265);
+  --destructive: oklch(0.7 0.19 22);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.68 0.15 258);
   --chart-1: oklch(0.82 0.03 258);
-  --chart-2: oklch(0.6 0.1 258);
-  --chart-3: oklch(0.48 0.12 258);
-  --chart-4: oklch(0.38 0.1 258);
-  --chart-5: oklch(0.28 0.06 258);
+  --chart-2: oklch(0.68 0.1 258);
+  --chart-3: oklch(0.58 0.12 258);
+  --chart-4: oklch(0.48 0.1 258);
+  --chart-5: oklch(0.38 0.06 258);
   --viz-confirmed: #6b84f5;
-  --viz-false-alarm: #e8714f;
-  --viz-dismissed: #14a9b6;
-  --viz-pending: #c98d2c;
+  --viz-false-alarm: #ee7d5b;
+  --viz-dismissed: #22b3c0;
+  --viz-pending: #d9a047;
   --viz-seq: #6b84f5;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sidebar: oklch(0.15 0.008 264);
-  --sidebar-foreground: oklch(0.85 0.01 264);
-  --sidebar-primary: oklch(0.94 0.006 264);
-  --sidebar-primary-foreground: oklch(0.2 0.01 264);
-  --sidebar-accent: oklch(0.24 0.012 264);
-  --sidebar-accent-foreground: oklch(0.96 0.004 264);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.65 0.14 258);
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.015), inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --sidebar: oklch(0.13 0.01 265);
+  --sidebar-foreground: oklch(0.86 0.01 265);
+  --sidebar-primary: oklch(0.95 0.006 265);
+  --sidebar-primary-foreground: oklch(0.19 0.012 265);
+  --sidebar-accent: oklch(0.235 0.014 265);
+  --sidebar-accent-foreground: oklch(0.955 0.004 265);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: oklch(0.68 0.15 258);
 }
 
 @layer base {
@@ -156,6 +160,24 @@
   }
   html {
     @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  /* Calmer text selection and a visible, consistent keyboard focus ring in both themes. */
+  ::selection {
+    background: color-mix(in oklab, var(--ring) 35%, transparent);
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Menus, dialogs and popovers float with the stronger shadow. */
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="popover-content"] {
+    box-shadow: var(--shadow-pop);
   }
 }
 /* Skeleton shimmer: a soft highlight sweeping across the placeholder. */
