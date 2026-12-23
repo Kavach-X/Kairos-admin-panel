@@ -204,7 +204,7 @@ export function DeviceTunnelPanel({
   }
 
   const sshCommand = info?.hostname
-    ? `ssh -o ProxyCommand="cloudflared access ssh --hostname %h" <user>@${info.hostname}`
+    ? `ssh <user>@${info.hostname}`
     : null;
 
   return (
