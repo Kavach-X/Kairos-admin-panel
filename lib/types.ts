@@ -285,6 +285,8 @@ export interface DeviceCameraItem {
   ipAddress: string;
   port: number;
   rtspPath: string;
+  /** Full RTSP address with the password masked (device detail only). */
+  maskedRtspUrl?: string;
   status: "ACTIVE" | "OFFLINE" | "UNREACHABLE" | "DEGRADED" | string;
   lastHealthCheckAt?: string | null;
   createdAt: string;
