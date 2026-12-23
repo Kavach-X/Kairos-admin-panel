@@ -9,6 +9,7 @@ import { DeviceEventsSummary } from "@/components/dashboard/devices/device-event
 import { DeviceTelemetryPanel } from "@/components/dashboard/devices/device-telemetry-panel";
 import { DeviceTunnelPanel } from "@/components/dashboard/devices/device-tunnel-panel";
 import { DeviceRemoteAccessPanel } from "@/components/dashboard/devices/device-remote-access-panel";
+import { ServiceBypassToggle } from "@/components/dashboard/devices/service-bypass-toggle";
 import { DeviceDetailTabs } from "@/components/dashboard/devices/device-detail-tabs";
 import { LastSeen } from "@/components/dashboard/devices/relative-time";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
@@ -60,6 +61,11 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
               <span className={`size-1.5 rounded-full ${device.online ? "bg-emerald-500" : "bg-zinc-400"}`} />
               {device.online ? "Online" : "Offline"}
             </span>
+            <ServiceBypassToggle
+              deviceId={device.device_id}
+              initial={Boolean(device.serviceBypass)}
+              disabled={device.inventory_status === "DECOMMISSIONED"}
+            />
           </>
         }
         meta={[

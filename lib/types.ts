@@ -229,6 +229,8 @@ export interface Device {
   custodianAccountId: string | null;
   businessAccountId: string | null;
   installedByVendorAccountId: string | null;
+  /** Staff switch: the box keeps its service without a subscription (admin view only). */
+  serviceBypass?: boolean;
   assignedToUserId: string | null;
   certificate_id: string | null;
   machine: string | null;

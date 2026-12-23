@@ -806,3 +806,25 @@ export async function getRemoteAccessAction(
     return { success: false, error: err instanceof Error ? err.message : "Network error loading SSH status" };
   }
 }
+
+/** Switch the service bypass of a device: the box keeps its cameras and uploads without a subscription. Billing is not touched. */
+export async function setServiceBypassAction(
+  deviceId: string,
+  enabled: boolean
+): Promise<{ success: boolean; data?: { serviceBypass: boolean; sync?: string }; error?: string }> {
+  try {
+    const reqHeaders = await getAdminHeaders();
+    const res = await backendFetch(
+      `${BACKEND_URL}/api/v1/devices/admin/${encodeURIComponent(deviceId)}/service-bypass`,
+      { method: "PATCH", headers: reqHeaders, body: JSON.stringify({ enabled }) }
+    );
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { success: false, error: json?.message || "Failed to change the service bypass" };
+    }
+    revalidatePath(`/dashboard/devices/${encodeURIComponent(deviceId)}`);
+    return { success: true, data: json.data };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Network error changing the service bypass" };
+  }
+}
