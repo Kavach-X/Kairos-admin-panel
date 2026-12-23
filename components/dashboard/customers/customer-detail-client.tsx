@@ -458,6 +458,7 @@ export function CameraRow({ cam, deviceId }: { cam: CameraItem; deviceId?: strin
       )}
       <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" title={cam.rtspPath || undefined}>
         {cam.ipAddress ? `${cam.ipAddress}${cam.port ? `:${cam.port}` : ""}` : "—"}
+        {"maskedRtspUrl" in cam && cam.maskedRtspUrl && <div className="mt-0.5 break-all text-[11px]">{cam.maskedRtspUrl}</div>}
       </td>
       <td className="px-4 py-3 text-muted-foreground">{stream || "—"}</td>
       <td className="px-4 py-3">
