@@ -95,7 +95,7 @@ export function FleetDeploymentChart({
           <span className="font-mono text-xl font-bold tracking-tight text-foreground">
             {deploymentRate}%
           </span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             Deployed
           </span>
         </div>
@@ -105,21 +105,21 @@ export function FleetDeploymentChart({
       <div className="w-full grid grid-cols-3 gap-1.5 px-1 pt-2 text-xs border-t border-border/30 mt-1">
         <div className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-primary shrink-0" />
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[12px] text-muted-foreground truncate">
             Stores: <strong className="font-mono text-foreground">{deployedDevices}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-blue-500 shrink-0" />
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[12px] text-muted-foreground truncate">
             Stock: <strong className="font-mono text-foreground">{inStockDevices}</strong>
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           <span className="size-2 rounded-full bg-amber-500 shrink-0" />
-          <span className="text-[11px] text-muted-foreground truncate">
+          <span className="text-[12px] text-muted-foreground truncate">
             Vendors: <strong className="font-mono text-foreground">{withVendorDevices}</strong>
           </span>
         </div>
@@ -127,7 +127,7 @@ export function FleetDeploymentChart({
         {maintenanceDevices > 0 && (
           <div className="flex items-center gap-1.5 col-span-3 pt-1">
             <span className="size-2 rounded-full bg-rose-500 shrink-0" />
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[12px] text-muted-foreground">
               Maintenance / Repair: <strong className="font-mono text-foreground">{maintenanceDevices}</strong>
             </span>
           </div>

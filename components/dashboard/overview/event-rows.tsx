@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- list rows arrive in mixed camelCase/snake_case shapes */
 import Link from "next/link";
-import { Building2, Camera, HardDrive, Video } from "lucide-react";
+import { Building2, Camera, HardDrive, Video } from "@/components/icons";
 import { EventStatusBadge, ThreatBadge } from "@/components/dashboard/activity/event-badges";
 import type { CameraEventItem } from "@/lib/types";
 import { TimeAgo } from "./time-ago";
@@ -35,7 +35,7 @@ export function EventRows({ events, showCustomer = true }: { events: CameraEvent
                   <ThreatBadge level={ev.threatLevel || ev.threat_level} />
                   <EventStatusBadge status={ev.status} />
                 </div>
-                <div className="flex items-center gap-2 truncate text-[11px] text-muted-foreground">
+                <div className="flex items-center gap-2 truncate text-[12px] text-muted-foreground">
                   {showCustomer ? (
                     <span className="flex min-w-0 items-center gap-1 truncate">
                       <Building2 className="size-3 shrink-0" />
@@ -47,13 +47,13 @@ export function EventRows({ events, showCustomer = true }: { events: CameraEvent
                       <span className="truncate">{ev.camera?.name || `Channel ${ev.channelNumber ?? ev.channel_number ?? "?"}`}</span>
                     </span>
                   )}
-                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px]">
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-[11px]">
                     <HardDrive className="size-3" />
                     {ev.deviceId || ev.device_id}
                   </span>
                 </div>
               </div>
-              <TimeAgo iso={ev.createdAt || ev.created_at} className="shrink-0 text-[11px] text-muted-foreground" />
+              <TimeAgo iso={ev.createdAt || ev.created_at} className="shrink-0 text-[12px] text-muted-foreground" />
             </Link>
           </li>
         );

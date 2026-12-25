@@ -4,16 +4,16 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Check, ChevronRight, Store, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Store, X } from "@/components/icons";
 import type { VendorItem, VerificationStatus } from "@/lib/types";
 import { verifyVendorAction } from "@/lib/actions/vendor.actions";
-import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy } from "@/components/dashboard/list-page";
+import { EmptyTableRow, PageHeader, SearchBox, StatusTabs, countBy, ListToolbar } from "@/components/dashboard/list-page";
 import { StatTile } from "@/components/dashboard/stat-tile";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { toast } from "sonner";
 
 const STATUS_TABS: Array<{ label: string; value: string }> = [
-  { label: "All Vendors", value: "ALL" },
+  { label: "All", value: "ALL" },
   { label: "Pending KYC", value: "PENDING" },
   { label: "Verified", value: "VERIFIED" },
   { label: "Rejected", value: "REJECTED" },
@@ -39,13 +39,14 @@ interface VendorsPageClientProps {
 }
 
 export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
-  const [activeTab, setActiveTab] = React.useState("ALL");
+  // Open on the vendors waiting for KYC when there are any: that is the job someone comes here to do
+  const [activeTab, setActiveTab] = React.useState(() => (vendors.some((v) => v.verificationStatus === "PENDING") ? "PENDING" : "ALL"));
   const [search, setSearch] = React.useState("");
   const [isPending, startTransition] = React.useTransition();
   // Approve / Reject only run after the admin confirms in a dialog.
   const [confirm, setConfirm] = React.useState<{ vendor: VendorItem; status: VerificationStatus } | null>(null);
   const router = useRouter();
-  const vendorHref = (v: VendorItem) => `/dashboard/vendors/${v.businessAccountId || v.id}`;
+  const vendorHref = (v: VendorItem) => `/dashboard/vendors/${v.businessAccountId}`;
 
   // `vendors` is the real Server Component data, refreshed automatically via
   // `revalidatePath` inside `verifyVendorAction` after every mutation. The
@@ -101,8 +102,8 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Partner Vendors"
-        subtitle="Installation partners, KYC verification, and the hardware they hold"
+        title="Vendors" count={totalVendors}
+        subtitle="Installation partners, their KYC, and the stock they hold."
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -110,7 +111,7 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
           label="Total vendors"
           value={String(totalVendors)}
           info="Every installation partner registered with us, whatever their verification state."
-          footer={<span className="text-[11px] text-muted-foreground">{totalStores} customer stores managed</span>}
+          footer={<span className="text-[12px] text-muted-foreground">{totalStores} customer stores managed</span>}
         />
         <StatTile
           label="Pending KYC"
@@ -118,12 +119,12 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
           info="Vendors who signed up and are waiting for us to check their documents (PAN, GST, bank). They can't receive stock until approved."
           footer={
             pendingCount > 0 ? (
-              <span className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
+              <span className="flex items-center gap-1 text-[12px] text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="size-3" />
                 Waiting for review
               </span>
             ) : (
-              <span className="text-[11px] text-muted-foreground">Nothing to review</span>
+              <span className="text-[12px] text-muted-foreground">Nothing to review</span>
             )
           }
         />
@@ -131,31 +132,29 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
           label="Verified"
           value={String(verifiedCount)}
           info="Vendors whose documents we checked and approved. Only verified vendors can be sent stock and install for customers."
-          footer={<span className="text-[11px] text-muted-foreground">Active partners</span>}
+          footer={<span className="text-[12px] text-muted-foreground">Active partners</span>}
         />
         <StatTile
           label="Stock with vendors"
           value={String(totalStock)}
           info="Edge boxes currently held by vendors, sent to them for installation but not yet fitted at a customer site."
-          footer={<span className="text-[11px] text-muted-foreground">Boxes not yet installed</span>}
+          footer={<span className="text-[12px] text-muted-foreground">Boxes not yet installed</span>}
         />
       </div>
 
-      <div className="flex flex-col gap-3">
-        <StatusTabs
+      {/* Table */}
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+        <ListToolbar tabs={<StatusTabs
           label="KYC status"
           tabs={STATUS_TABS.map((t) => ({ ...t, count: t.value === "ALL" ? totalVendors : (statusCounts[t.value] ?? 0) }))}
           active={activeTab}
           onChange={setActiveTab}
-        />
-        <SearchBox value={search} onChange={setSearch} placeholder="Search by name, code, PAN or email..." />
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        />}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search by name, code, PAN or email..." />
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-muted/30 border-b border-border/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Company Name</th>
                 <th className="px-4 py-2.5 font-medium">Vendor Code</th>
@@ -191,7 +190,7 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
 
                   return (
                     <tr
-                      key={vendor.id}
+                      key={vendor.businessAccountId}
                       className="group cursor-pointer transition-colors hover:bg-muted/20"
                       onClick={() => router.push(vendorHref(vendor))}
                       onMouseEnter={() => router.prefetch(vendorHref(vendor))}
@@ -208,7 +207,7 @@ export function VendorsPageClient({ vendors }: VendorsPageClientProps) {
                         {vendor.businessAccount.owner?.email || "N/A"}
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-4 py-3 font-mono text-[12px] text-muted-foreground">
                         {vendor.panNumber}
                       </td>
 

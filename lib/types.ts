@@ -229,6 +229,8 @@ export interface Device {
   custodianAccountId: string | null;
   businessAccountId: string | null;
   installedByVendorAccountId: string | null;
+  /** Staff switch: the box keeps its service without a subscription (admin view only). */
+  serviceBypass?: boolean;
   assignedToUserId: string | null;
   certificate_id: string | null;
   machine: string | null;
@@ -239,6 +241,10 @@ export interface Device {
   soc_serial: string | null;
   storage_serial: string | null;
   activated_at: string | null;
+  /** Latest activation (factory reset, re-provisioning). activated_at is the first one. */
+  lastActivatedAt?: string | null;
+  /** The customer's own name for the device. */
+  displayName?: string | null;
   installation_address: string | null;
   installation_notes: string | null;
   claim_code?: string | null;
@@ -283,10 +289,6 @@ export interface DeviceCameraItem {
   rtspPath: string;
   /** Full RTSP address with the password masked (device detail only). */
   maskedRtspUrl?: string;
-  subStreamPath?: string | null;
-  resolution?: string;
-  fpsLimit?: number;
-  aiTasks: string[];
   status: "ACTIVE" | "OFFLINE" | "UNREACHABLE" | "DEGRADED" | string;
   lastHealthCheckAt?: string | null;
   createdAt: string;
@@ -355,14 +357,6 @@ export interface VendorItem {
       email: string;
       phoneNumber: string | null;
     } | null;
-    bankDetails?: Array<{
-      id: string;
-      bank_name: string;
-      account_no: string;
-      ifsc: string;
-      branch_name: string | null;
-      is_active: boolean;
-    }>;
     _count?: {
       acquiredCustomers: number;
       managedCustomers: number;
@@ -457,24 +451,6 @@ export interface TicketItem {
   } | null;
 }
 
-// ─── Bank Details ───────────────────────────────────────────
-export interface BankDetailItem {
-  id: string;
-  businessAccountId: string;
-  bank_name: string;
-  account_no: string;
-  ifsc: string;
-  branch_name: string | null;
-  is_active: boolean;
-  createdAt: string;
-  businessAccount?: {
-    id: string;
-    name: string;
-    accountType: AccountType;
-    status: AccountStatus;
-  };
-}
-
 // ─── Platform Users ─────────────────────────────────────────
 export interface AdminUserItem {
   id: string;
@@ -500,7 +476,9 @@ export type EventIncidentStatus =
   | "PROCESSING_AI"
   | "CONFIRMED_ALERT"
   | "DISCARDED_FALSE_ALARM"
-  | "DISMISSED_BY_USER";
+  | "DISMISSED_BY_USER"
+  /** The box never finished the upload (set by backend cleanup). Not an AI verdict. */
+  | "UPLOAD_FAILED";
 
 export interface CameraEventThumbnailItem {
   id: string;
@@ -625,6 +603,10 @@ export interface EventAnalyticsData {
   fleet_total_events: number;
   fleet_confirmed_threats: number;
   fleet_false_alarms_filtered: number;
+  /** Uploads that never finished (UPLOAD_FAILED). Not in the totals above. */
+  fleet_uploads_failed?: number;
+  /** Still PENDING_UPLOAD after 30 minutes. Should be near zero once the cleanup is scheduled. */
+  fleet_pending_uploads_stuck?: number;
   cloud_ai_filtering_accuracy: string;
 }
 
@@ -716,4 +698,155 @@ export interface EventInsights {
 export interface AnalyticsFilterOptions {
   devices: Array<{ deviceId: string; accountId: string | null; accountName: string | null }>;
   customers: Array<{ id: string; name: string }>;
+}
+
+// ─── Billing: plans, features, subscriptions ─────────────────
+export type SubscriptionStatus = "PENDING" | "ACTIVE" | "GRACE" | "SUSPENDED" | "CANCELLED";
+
+export interface BillingFeature {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+}
+
+export interface BillingPlanPrice {
+  id: string;
+  /** BASE price in whole paise, without GST. Shown everywhere. */
+  pricePerCameraPaise: number;
+  /** GST added on top, in percent (18 = 18%). 0 on prices created before GST was added. */
+  gstRatePercent: number;
+  /** What Razorpay charges per camera: base + GST. */
+  grossPricePerCameraPaise: number;
+  billingPeriod: string;
+  razorpayPlanId: string | null;
+  isCurrent?: boolean;
+  createdAt: string;
+}
+
+export interface BillingPlan {
+  id: string;
+  name: string;
+  description: string | null;
+  note: string | null;
+  isActive: boolean;
+  features: Array<{ id: string; code: string; name: string }>;
+  deviceModels: Array<{ id: string; code: string; name: string }>;
+  currentPrice: BillingPlanPrice | null;
+  liveSubscriptions: number;
+}
+
+export interface SubscriptionRow {
+  id: string;
+  status: SubscriptionStatus;
+  cameraCount: number;
+  deviceId: string;
+  businessAccountId: string;
+  planPriceId: string;
+  razorpaySubscriptionId: string | null;
+  currentPeriodEnd: string | null;
+  cancelAtCycleEnd: boolean;
+  startedAt: string | null;
+  cancelledAt: string | null;
+  replacesSubscriptionId: string | null;
+  startAt: string | null;
+  note: string | null;
+  createdAt: string;
+  planPrice: { id: string; pricePerCameraPaise: number; gstRatePercent: number; grossPricePerCameraPaise: number; plan: { id: string; name: string } };
+  /** Who is billed and where, copied when the subscription was created. Empty on older subscriptions. */
+  billingSnapshot: BillingSnapshot | null;
+  device: { device_id: string; modelCode: string };
+  businessAccount: { id: string; name: string };
+}
+
+export interface SubscriptionEventRow {
+  id: string;
+  type: string;
+  fromStatus: SubscriptionStatus | null;
+  toStatus: SubscriptionStatus | null;
+  actorUserId: string | null;
+  reason: string | null;
+  data: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface SubscriptionDetail extends SubscriptionRow {
+  events: SubscriptionEventRow[];
+  scheduledChange: { quantity: number | null; at: string | null } | null;
+}
+
+export interface CameraChangeResult {
+  /** EDIT = card, Razorpay edits it. REPLACE = a new subscription the customer must approve. */
+  mode: "EDIT" | "REPLACE";
+  from: number;
+  to: number;
+  effectiveAt: string | null;
+  paymentLink: string | null;
+  camerasThatWillStop: Array<{ id: string; name: string; channelNumber: number }>;
+  message: string | null;
+}
+
+export interface CreateSubscriptionResult {
+  subscription: SubscriptionRow;
+  paymentLink: string | null;
+  /** Base, GST and what is charged each month. */
+  subtotalPaise: number;
+  gstPaise: number;
+  totalPaise: number;
+  monthlyAmountPaise: number;
+}
+
+export interface BillingSnapshot {
+  legalName: string;
+  stateCode: string;
+  stateName: string | null;
+  gstin: string | null;
+  customerType: "B2B" | "B2C";
+}
+
+/** Who we invoice. The state decides CGST+SGST or IGST. A GSTIN makes it a B2B sale. */
+export interface BillingDetails {
+  legalName: string;
+  stateCode: string;
+  stateName: string | null;
+  gstin: string | null;
+  customerType: "B2B" | "B2C";
+  addressLine: string | null;
+  city: string | null;
+  pincode: string | null;
+}
+
+export interface GstState {
+  code: string;
+  name: string;
+}
+
+/** What the customer app shows for a device: its tab, main button and badge. */
+export interface DeviceCustomerView {
+  deviceId: string;
+  name: string;
+  tab: "ACTIVE" | "INACTIVE" | "CLAIM";
+  /** false = never activated (needs setup) */
+  activated?: boolean;
+  canActivate?: boolean;
+  codeExpired?: boolean;
+  primaryAction: { type: string; label: string } | null;
+  badge?: { type: string; label: string; tone: string } | null;
+}
+
+// ─── Remote SSH access (on-demand window) ───
+export type RemoteAccessMode = "open" | "close" | "status";
+export type RemoteAccessState = "closed" | "pending" | "open" | "failed" | "timeout";
+
+/** GET /devices/:deviceId/remote-access */
+export interface RemoteAccessInfo {
+  state: RemoteAccessState;
+  request_id: string | null;
+  ssh_active: boolean;
+  cloudflared_active: boolean | null;
+  expires_at: string | null;
+  error: string | null;
+  requested_by: string | null;
+  key_fingerprint: string | null;
+  updated_at: string | null;
 }

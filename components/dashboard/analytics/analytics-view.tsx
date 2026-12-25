@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, Check, Loader2, RotateCcw, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, RotateCcw, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import type { AnalyticsFilterOptions, EventInsights, EventOutcomeCounts } from "@/lib/types";
 import { DailyOutcomesChart } from "./daily-outcomes-chart";
 import { FalseAlarmReasons, HourHeatmap, LabelBreakdown, NoisyDevices } from "./breakdowns";
 import { formatCompact, formatDuration, formatNumber, formatPct } from "./viz";
-import { Delta, StatTile } from "@/components/dashboard/stat-tile";
+import { Delta, StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { RANGE_PRESETS } from "./range-presets";
 
 
@@ -56,7 +56,7 @@ function OutcomeTiles({ totals, prev, days }: { totals: EventOutcomeCounts; prev
     },
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <StatGroup>
       {tiles.map((t) => (
         <StatTile
           key={t.key}
@@ -68,7 +68,7 @@ function OutcomeTiles({ totals, prev, days }: { totals: EventOutcomeCounts; prev
           footer={<Delta now={totals[t.key]} prev={prev[t.key]} periodLabel={`previous ${days}d`} />}
         />
       ))}
-    </div>
+    </StatGroup>
   );
 }
 
@@ -86,7 +86,7 @@ function PipelineTiles({ insights }: { insights: EventInsights }) {
         note="median"
         info="How long it takes from the camera noticing something to our AI giving its answer. Median means half of the events were faster than this. The line below shows the time that 95 out of 100 events beat."
         footer={
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[12px] text-muted-foreground">
             95% within {formatDuration(pipeline.aiLatencyP95Sec)} · {formatNumber(pipeline.analyzed)} analysed
           </span>
         }
@@ -96,7 +96,7 @@ function PipelineTiles({ insights }: { insights: EventInsights }) {
         value={formatDuration(alerts.dispatchP50Sec)}
         note="median"
         info="How long it takes from the camera noticing a real threat to the customer getting the alert. Lower is better."
-        footer={<span className="text-[11px] text-muted-foreground">{formatNumber(alerts.dispatched)} alerts sent</span>}
+        footer={<span className="text-[12px] text-muted-foreground">{formatNumber(alerts.dispatched)} alerts sent</span>}
       />
       <StatTile
         label="Operator overrides"
@@ -104,7 +104,7 @@ function PipelineTiles({ insights }: { insights: EventInsights }) {
         info="How often our team disagreed with the AI after looking at an event. A missed threat means the AI said false alarm but it was real. A false positive means the AI said threat but it wasn't. Lower means the AI can be trusted more."
         note={`of ${formatNumber(review.reviewed)} reviewed`}
         footer={
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-[12px] text-muted-foreground">
             {formatNumber(review.aiMissedThreat)} missed {review.aiMissedThreat === 1 ? "threat" : "threats"} ·{" "}
             {formatNumber(review.aiFalseAlarm)} false {review.aiFalseAlarm === 1 ? "positive" : "positives"}
           </span>
@@ -116,12 +116,12 @@ function PipelineTiles({ insights }: { insights: EventInsights }) {
         info="Photos or video clips the AI could not check, or that are still waiting more than 10 minutes after the event. This should be close to zero. If it isn't, the AI server needs a look."
         footer={
           issues > 0 ? (
-            <span className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
+            <span className="flex items-center gap-1 text-[12px] text-amber-700 dark:text-amber-400">
               <AlertTriangle className="size-3" />
               {formatNumber(failed)} failed · {formatNumber(stuck)} stuck over 10 min
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
+            <span className="flex items-center gap-1 text-[12px] text-emerald-700 dark:text-emerald-400">
               <Check className="size-3" />
               No failed or stuck media
             </span>
@@ -239,7 +239,7 @@ export function AnalyticsView({
 
       <div className={`flex flex-col gap-4 transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending}>
         {!insights ? (
-          <div className="rounded-lg border border-border/60 bg-card px-4 py-10 text-center">
+          <div className="rounded-lg border border-border/80 bg-card px-4 py-10 text-center">
             <p className="text-sm font-medium text-foreground">Couldn&apos;t load analytics</p>
             <p className="mt-1 text-xs text-muted-foreground">{error || "The insights service did not respond."}</p>
             <Button variant="outline" size="sm" className="mt-3 h-8 gap-1.5 text-xs" onClick={() => startTransition(() => router.refresh())}>
@@ -253,7 +253,7 @@ export function AnalyticsView({
             <PipelineTiles insights={insights} />
 
             {insights.totals.total === 0 ? (
-              <div className="rounded-lg border border-border/60 bg-card px-4 py-10 text-center text-xs text-muted-foreground">
+              <div className="rounded-lg border border-border/80 bg-card px-4 py-10 text-center text-xs text-muted-foreground">
                 No events in the last {filters.days} days for this selection.
               </div>
             ) : (

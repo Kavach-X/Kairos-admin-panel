@@ -34,6 +34,14 @@ export interface AdminPortalContext {
     role: string;
     status: string;
   }>;
+  /** What this person may do (the backend checks every request again; this only tidies the screen). */
+  portalState?: { admin?: { role: string; permissions: string[]; memberId?: string } | null } | null;
+}
+
+/** The role and permissions of the signed-in admin. A platform SUPER_ADMIN holds every permission. */
+export function accessOf(ctx: AdminPortalContext | null): { role: string | null; permissions: string[] } {
+  const admin = ctx?.portalState?.admin;
+  return { role: admin?.role ?? ctx?.role ?? null, permissions: admin?.permissions ?? [] };
 }
 
 async function getSessionToken(): Promise<string | undefined> {

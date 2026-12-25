@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/icons";
 import { getEventsAction, type EventStatusCounts } from "@/lib/actions/event.actions";
 import type { CameraEventItem } from "@/lib/types";
 import { CardShell } from "@/components/dashboard/analytics/viz";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
 import { TileRowSkeleton, PanelSkeleton } from "@/components/dashboard/page-skeletons";
 import { EventRows } from "@/components/dashboard/overview/event-rows";
 
@@ -39,7 +39,7 @@ export function DeviceEventsSummary({ deviceId }: { deviceId: string }) {
 
   const eventsHref = `/dashboard/activity?device=${encodeURIComponent(deviceId)}`;
   const viewAll = (
-    <Link href={eventsHref} className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground">
+    <Link href={eventsHref} className="flex items-center gap-1 text-[12px] font-medium text-muted-foreground hover:text-foreground">
       View all events
       <ArrowUpRight className="size-3" />
     </Link>
@@ -65,7 +65,7 @@ export function DeviceEventsSummary({ deviceId }: { deviceId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGroup>
         <StatTile label={`Events, last ${DAYS} days`} value={total.toLocaleString("en-IN")} info="Everything this device's cameras flagged in the last 30 days." />
         <StatTile
           label="Confirmed threats"
@@ -86,7 +86,7 @@ export function DeviceEventsSummary({ deviceId }: { deviceId: string }) {
           value={pending.toLocaleString("en-IN")}
           info="Events still uploading or waiting for the AI's answer."
         />
-      </div>
+      </StatGroup>
 
       <CardShell title="Latest events" action={viewAll} flush>
         {state.items.length === 0 ? (

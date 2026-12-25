@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "@/components/icons";
 
 interface ActionItem {
   label: string;
@@ -41,14 +41,14 @@ const actions: ActionItem[] = [
   },
   {
     label: "Platform Users",
-    href: "/dashboard/users",
+    href: "/dashboard/team",
     hint: "Admins & partners",
   },
 ];
 
 export function QuickActions() {
   return (
-    <Card className="border-border/50 bg-card shadow-none">
+    <Card className="border-border/80 bg-card">
       <CardHeader className="border-b border-border/40 pb-3 pt-4 px-4">
         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Quick Navigation
@@ -65,7 +65,7 @@ export function QuickActions() {
               {action.label}
             </span>
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 {action.hint}
               </span>
               <ChevronRight className="size-3 text-muted-foreground/60 group-hover:text-foreground group-hover:translate-x-0.5 transition-all" />

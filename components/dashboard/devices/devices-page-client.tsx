@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  AlertTriangle,
   Plus,
   HardDrive,
   Store,
@@ -25,7 +24,7 @@ import {
   CheckCircle2,
   PowerOff,
   Wrench,
-} from "lucide-react";
+} from "@/components/icons";
 import type { Device, DeviceModel } from "@/lib/types";
 import {
   deleteDeviceAction,
@@ -35,8 +34,8 @@ import {
   returnToStockAction,
 } from "@/lib/actions/device.actions";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
-import { PageHeader, SearchBox, StatusTabs, countBy } from "@/components/dashboard/list-page";
-import { StatTile } from "@/components/dashboard/stat-tile";
+import { PageHeader, SearchBox, StatusTabs, countBy, ListToolbar } from "@/components/dashboard/list-page";
+import { FlowStrip } from "@/components/dashboard/flow-strip";
 import { TimeAgo } from "@/components/dashboard/overview/time-ago";
 import dynamic from "next/dynamic";
 
@@ -54,6 +53,7 @@ import { toast } from "sonner";
 
 const STATUS_TABS: Array<{ label: string; value: string }> = [
   { label: "All", value: "ALL" },
+  { label: "Needs attention", value: "ATTENTION" },
   { label: "In Stock", value: "IN_STOCK" },
   { label: "With Vendor", value: "WITH_VENDOR" },
   { label: "Assigned", value: "ASSIGNED" },
@@ -97,6 +97,9 @@ const statusBadgeMap: Record<
   },
 };
 
+/** A box needs a person when it is installed at a site but not connected, or is in repair. */
+const needsAttention = (d: Device) => (d.inventory_status === "INSTALLED" && !d.online) || d.inventory_status === "MAINTENANCE";
+
 interface DevicesPageClientProps {
   devices: Device[];
   models: DeviceModel[];
@@ -108,7 +111,8 @@ export function DevicesPageClient({
   models,
   vendors,
 }: DevicesPageClientProps) {
-  const [activeTab, setActiveTab] = React.useState("ALL");
+  // Open on the boxes that need a person (offline at a site, or in repair) when there are any
+  const [activeTab, setActiveTab] = React.useState(() => (devices.some(needsAttention) ? "ATTENTION" : "ALL"));
   const [search, setSearch] = React.useState("");
 
   // Modals state
@@ -125,7 +129,7 @@ export function DevicesPageClient({
   const filteredDevices = React.useMemo(() => {
     const q = search.toLowerCase();
     return devices.filter((d) => {
-      if (activeTab !== "ALL" && d.inventory_status !== activeTab) return false;
+      if (activeTab === "ATTENTION" ? !needsAttention(d) : activeTab !== "ALL" && d.inventory_status !== activeTab) return false;
       if (!q) return true;
       return (
         d.device_id.toLowerCase().includes(q) ||
@@ -156,6 +160,8 @@ export function DevicesPageClient({
     device: Device | { device_id: string; ownerBusinessAccount?: { name: string } };
   } | null>(null);
   const [isActionPending, startActionTransition] = React.useTransition();
+  // A device with a live subscription needs a second, explicit yes before it can be returned or decommissioned.
+  const [liveSubPrompt, setLiveSubPrompt] = React.useState<{ message: string; run: () => void } | null>(null);
 
   function handleDelete(deviceId: string) {
     startActionTransition(async () => {
@@ -169,9 +175,14 @@ export function DevicesPageClient({
     });
   }
 
-  function handleDecommission(deviceId: string) {
+  function handleDecommission(deviceId: string, confirmCancelSubscription = false) {
     startActionTransition(async () => {
-      const res = await decommissionDeviceAction(deviceId, "Decommissioned after maintenance triage");
+      const res = await decommissionDeviceAction(deviceId, "Decommissioned after maintenance triage", confirmCancelSubscription);
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleDecommission(deviceId, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${deviceId} has been decommissioned`);
         setConfirmDialog(null);
@@ -193,9 +204,14 @@ export function DevicesPageClient({
     });
   }
 
-  function handleReturnToStock(deviceId: string) {
+  function handleReturnToStock(deviceId: string, confirmCancelSubscription = false) {
     startActionTransition(async () => {
-      const res = await returnToStockAction(deviceId, "Returned to active warehouse stock after triage");
+      const res = await returnToStockAction(deviceId, "Returned to active warehouse stock after triage", confirmCancelSubscription);
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleReturnToStock(deviceId, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${deviceId} returned to IN_STOCK`);
         setConfirmDialog(null);
@@ -205,11 +221,17 @@ export function DevicesPageClient({
     });
   }
 
-  function handleUnassign(device: Device) {
+  function handleUnassign(device: Device, confirmCancelSubscription = false) {
     startActionTransition(async () => {
       const res = await unassignDeviceAction(device.device_id, {
         notes: "Unassigned from customer",
+        confirmCancelSubscription,
       });
+      if (!res.success && res.errorCode === "SUBSCRIPTION_LIVE" && !confirmCancelSubscription) {
+        setConfirmDialog(null);
+        setLiveSubPrompt({ message: res.error || "", run: () => handleUnassign(device, true) });
+        return;
+      }
       if (res.success) {
         toast.success(`Device ${device.device_id} unassigned successfully`);
         setConfirmDialog(null);
@@ -222,8 +244,8 @@ export function DevicesPageClient({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Hardware Devices"
-        subtitle="Edge box fleet allocation, warehouse inventory, and customer store assignments"
+        title="Devices" count={totalFleet}
+        subtitle="Every edge box, from our stock to vendors to customer sites."
         actions={
           <>
             <Button
@@ -246,60 +268,43 @@ export function DevicesPageClient({
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile
-          label="Total fleet"
-          value={String(totalFleet)}
-          info="Every edge box registered in the system, wherever it is right now: in our warehouse, with a vendor, at a customer, or in repair."
-          footer={<span className="text-[11px] text-muted-foreground">{decommissionedCount} decommissioned</span>}
-        />
-        <StatTile
-          label="In stock"
-          value={String(inStockCount)}
-          info="Boxes sitting in our warehouse, tested and ready to send to a vendor or a customer."
-          footer={<span className="text-[11px] text-muted-foreground">Ready to ship</span>}
-        />
-        <StatTile
-          label="With vendors"
-          value={String(withVendorCount)}
-          info="Boxes handed to installation partners (vendors) who will fit them at customer sites."
-          footer={<span className="text-[11px] text-muted-foreground">Partner stock</span>}
-        />
-        <StatTile
-          label="Installed"
-          value={String(installedCount)}
-          info="Boxes running at customer sites. The line below shows how many of those are connected right now; an offline box cannot detect anything."
-          footer={
-            installedOffline > 0 ? (
-              <span className="flex items-center gap-1 text-[11px] text-amber-700 dark:text-amber-400">
-                <AlertTriangle className="size-3" />
-                {installedOnline} online · {installedOffline} offline
-              </span>
-            ) : (
-              <span className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="size-3" />
-                All {installedOnline} online
-              </span>
-            )
-          }
-        />
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <StatusTabs
-          label="Device status"
-          tabs={STATUS_TABS.map((t) => ({ ...t, count: t.value === "ALL" ? devices.length : (statusCounts[t.value] ?? 0) }))}
-          active={activeTab}
-          onChange={setActiveTab}
-        />
-        <SearchBox value={search} onChange={setSearch} placeholder="Search ID, MAC, serial, model or customer..." />
-      </div>
+      {/* The life of a box, left to right. Click a stage to list its boxes. */}
+      <FlowStrip
+        label="Device lifecycle"
+        active={activeTab}
+        onSelect={setActiveTab}
+        steps={[
+          { value: "IN_STOCK", label: "In our stock", count: inStockCount, note: "Tested, ready to ship" },
+          { value: "WITH_VENDOR", label: "With vendors", count: withVendorCount, note: "Partner stock" },
+          { value: "ASSIGNED", label: "Assigned", count: statusCounts.ASSIGNED ?? 0, note: "Waiting to be installed" },
+          {
+            value: "INSTALLED",
+            label: "Installed",
+            count: installedCount,
+            alert: installedOffline > 0,
+            note: installedOffline > 0 ? <span className="text-amber-700 dark:text-amber-400">{installedOffline} offline</span> : `All ${installedOnline} online`,
+          },
+        ]}
+        aside={[
+          { value: "MAINTENANCE", label: "Repair", count: statusCounts.MAINTENANCE ?? 0, alert: (statusCounts.MAINTENANCE ?? 0) > 0 },
+          { value: "RETURNED", label: "Returned", count: statusCounts.RETURNED ?? 0 },
+          { value: "DECOMMISSIONED", label: "Retired", count: decommissionedCount },
+        ]}
+      />
 
       {/* Devices Table */}
-      <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+      <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
+        <ListToolbar tabs={<StatusTabs
+          label="Device status"
+          tabs={STATUS_TABS.map((t) => ({ ...t, count: t.value === "ALL" ? totalFleet : t.value === "ATTENTION" ? devices.filter(needsAttention).length : (statusCounts[t.value] ?? 0) }))}
+          active={activeTab}
+          onChange={setActiveTab}
+        />}>
+          <SearchBox value={search} onChange={setSearch} placeholder="Search ID, MAC, serial, model or customer..." />
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-muted/30 border-b border-border/40 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Device ID</th>
                 <th className="px-4 py-2.5 font-medium">Model</th>
@@ -345,7 +350,7 @@ export function DevicesPageClient({
                           {device.device_id}
                           {device.claim_code && (
                             <span
-                              className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.2 rounded font-sans font-medium"
+                              className="text-[11px] bg-primary/10 text-primary px-1.5 py-0.2 rounded font-sans font-medium"
                               title={`Claim Code: ${device.claim_code}`}
                             >
                               Code
@@ -373,7 +378,7 @@ export function DevicesPageClient({
                             {device.online ? "Online" : "Offline"}
                           </span>
                           {!device.online && device.runtimeState?.last_seen_at && (
-                            <TimeAgo iso={device.runtimeState.last_seen_at} className="text-[10px] text-muted-foreground/80" />
+                            <TimeAgo iso={device.runtimeState.last_seen_at} className="text-[11px] text-muted-foreground/80" />
                           )}
                         </div>
                       </td>
@@ -405,7 +410,7 @@ export function DevicesPageClient({
                         )}
                       </td>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">
+                      <td className="px-4 py-3 font-mono text-[12px] text-muted-foreground">
                         {device.eth_mac}
                       </td>
 
@@ -645,6 +650,22 @@ export function DevicesPageClient({
           } else {
             handleUnassign(confirmDialog.device as Device);
           }
+        }}
+      />
+
+      <ConfirmModal
+        open={liveSubPrompt !== null}
+        onOpenChange={(open) => !open && setLiveSubPrompt(null)}
+        title="This device has a live subscription"
+        description={liveSubPrompt?.message ?? ""}
+        variant="warning"
+        confirmText="Cancel subscription and continue"
+        cancelText="Go back"
+        loading={isActionPending}
+        onConfirm={() => {
+          const prompt = liveSubPrompt;
+          setLiveSubPrompt(null);
+          prompt?.run();
         }}
       />
     </div>

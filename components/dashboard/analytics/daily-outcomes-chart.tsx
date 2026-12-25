@@ -1,5 +1,6 @@
 "use client";
 
+import { SEGMENT_TRACK, segmentItem } from "@/components/dashboard/list-page";
 import * as React from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { EventInsights } from "@/lib/types";
@@ -38,26 +39,27 @@ export function DailyOutcomesChart({
   subtitle = "Every detection, by how it ended",
   info = "How many events happened each day, split by how they ended. Hover over a bar to see the exact numbers, or switch to Table to read them as a list.",
   heightClass = "h-64",
+  action,
 }: {
   daily: Day[];
   title?: string;
   subtitle?: string;
   info?: string;
   heightClass?: string;
+  /** Extra control in the card header, e.g. a range dropdown. */
+  action?: React.ReactNode;
 }) {
   const [view, setView] = React.useState<"chart" | "table">("chart");
 
   const toggle = (
-    <div className="flex rounded-md border border-border/60 p-0.5 text-[11px]" role="tablist" aria-label="Display as">
+    <div className={SEGMENT_TRACK} role="tablist" aria-label="Display as">
       {(["chart", "table"] as const).map((v) => (
         <button
           key={v}
           role="tab"
           aria-selected={view === v}
           onClick={() => setView(v)}
-          className={`rounded px-2 py-0.5 capitalize transition-colors ${
-            view === v ? "bg-muted text-foreground font-medium" : "text-muted-foreground hover:text-foreground"
-          }`}
+          className={`${segmentItem(view === v)} h-6 px-2 text-[12px] capitalize`}
         >
           {v}
         </button>
@@ -66,7 +68,7 @@ export function DailyOutcomesChart({
   );
 
   return (
-    <CardShell title={title} subtitle={subtitle} info={info} action={toggle}>
+    <CardShell title={title} subtitle={subtitle} info={info} action={<div className="flex items-center gap-2">{action}{toggle}</div>}>
       <div className="mb-3">
         <Legend items={OUTCOMES} />
       </div>
@@ -132,7 +134,7 @@ export function DailyOutcomesChart({
       ) : (
         <div className="max-h-64 overflow-auto overscroll-contain">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-card text-[11px] text-muted-foreground">
+            <thead className="sticky top-0 bg-card text-[12px] text-muted-foreground">
               <tr className="border-b border-border/40">
                 <th className="py-1.5 pr-3 text-left font-medium">Day</th>
                 <th className="py-1.5 px-2 text-right font-medium">Total</th>

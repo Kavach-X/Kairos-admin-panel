@@ -8,6 +8,7 @@ export const EVENT_TABS = [
   { key: "false-alarm", label: "AI false alarms", statuses: ["DISCARDED_FALSE_ALARM"] },
   { key: "dismissed", label: "Dismissed", statuses: ["DISMISSED_BY_USER"] },
   { key: "pipeline", label: "In pipeline", statuses: ["PENDING_UPLOAD", "RECORDED", "PROCESSING_AI"] },
+  { key: "upload-failed", label: "Upload failed", statuses: ["UPLOAD_FAILED"] },
 ] as const satisfies ReadonlyArray<{ key: string; label: string; statuses: readonly EventIncidentStatus[] }>;
 
 export type EventTabKey = (typeof EVENT_TABS)[number]["key"];

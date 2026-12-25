@@ -19,12 +19,13 @@ const STATUS: Record<EventIncidentStatus, { label: string; className: string }> 
   PROCESSING_AI: { label: "AI analysing", className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30" },
   RECORDED: { label: "Awaiting AI", className: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30" },
   PENDING_UPLOAD: { label: "Uploading", className: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/30" },
+  UPLOAD_FAILED: { label: "Upload failed", className: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30" },
 };
 
 export function ThreatBadge({ level }: { level?: EventThreatLevel | null }) {
   const t = THREAT[level ?? "NONE"] ?? THREAT.NONE;
   return (
-    <Badge variant={t.variant} className="px-1.5 py-0 text-[10px]">
+    <Badge variant={t.variant} className="px-1.5 py-0 text-[11px]">
       {t.label}
     </Badge>
   );
@@ -33,7 +34,7 @@ export function ThreatBadge({ level }: { level?: EventThreatLevel | null }) {
 export function EventStatusBadge({ status }: { status?: EventIncidentStatus | null }) {
   const s = STATUS[status ?? "RECORDED"] ?? { label: String(status).replace(/_/g, " "), className: "" };
   return (
-    <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${s.className}`}>
+    <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${s.className}`}>
       {s.label}
     </Badge>
   );

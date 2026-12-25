@@ -92,3 +92,21 @@ export const getDashboardStatsAction = cache(async function getDashboardStatsAct
     return { success: false, error: err?.message || "Network error fetching dashboard stats" };
   }
 });
+
+/**
+ * The small counts next to sidebar items: things waiting on an admin. Each part fails on its own (a count that cannot load
+ * is simply not shown), so the sidebar never breaks because one service is slow.
+ */
+export async function getNavCountsAction(): Promise<Partial<Record<"vendorsPending" | "ticketsOpen" | "withdrawalsPending" | "invoicesUnpaid", number>>> {
+  const { getWithdrawalsAction, getManualInvoicesAction } = await import("@/lib/actions/finance.actions");
+  const [stats, withdrawals, invoices] = await Promise.all([
+    getDashboardStatsAction().catch(() => null),
+    getWithdrawalsAction({ status: "REQUESTED", limit: 1 }).catch(() => null),
+    getManualInvoicesAction({ status: "ISSUED", limit: 1 }).catch(() => null),
+  ]);
+  return {
+    ...(stats?.data ? { vendorsPending: stats.data.vendors.pending, ticketsOpen: stats.data.tickets.open } : {}),
+    ...(withdrawals?.success && withdrawals.data ? { withdrawalsPending: withdrawals.data.pagination.total } : {}),
+    ...(invoices?.success && invoices.data ? { invoicesUnpaid: invoices.data.pagination.total } : {}),
+  };
+}

@@ -70,7 +70,7 @@ function SignalBars({ bars, color }: { bars: number; color: string }) {
 
 function Tile({ v }: { v: Vital }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border/60 bg-card p-3">
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-card p-3">
       <div className="flex items-center justify-between">
         <span className="truncate text-xs font-medium text-muted-foreground">{v.label}</span>
         <StatusDot status={v.status} />
@@ -82,7 +82,7 @@ function Tile({ v }: { v: Vital }) {
       {v.visual.kind === "spark" && <Spark values={v.visual.values} color={v.color} />}
       {v.visual.kind === "bar" && <UsageBar pct={v.visual.pct} marks={v.visual.marks} color={v.color} />}
       {v.visual.kind === "signal" && <SignalBars bars={v.visual.bars} color={v.color} />}
-      <span className="min-h-4 truncate text-[11px] text-muted-foreground" title={v.caption}>
+      <span className="min-h-4 truncate text-[12px] text-muted-foreground" title={v.caption}>
         {v.caption}
       </span>
     </div>

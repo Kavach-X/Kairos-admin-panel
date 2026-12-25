@@ -3,8 +3,8 @@
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Cpu, Pencil, Plus } from "lucide-react";
-import { EmptyTableRow, PageHeader, SearchBox } from "@/components/dashboard/list-page";
+import { Cpu, Pencil, Plus } from "@/components/icons";
+import { EmptyTableRow, PageHeader, SearchBox, ListToolbar } from "@/components/dashboard/list-page";
 import { SURFACE, TH, THEAD } from "@/components/dashboard/detail-header";
 import type { DeviceModel } from "@/lib/types";
 import { getDeviceModelsAction } from "@/lib/actions/device.actions";
@@ -34,11 +34,11 @@ export function DeviceModelsPageClient({ initialModels }: { initialModels: Devic
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title="Hardware Models"
-        subtitle={`${models.length} ${models.length === 1 ? "model" : "models"}${retired ? ` (${retired} retired)` : ""} · ${totalDevices} devices registered`}
+        title="Device models"
+        count={models.length}
+        subtitle={`The hardware we sell${retired ? `, ${retired} retired` : ""}. Specs decide how many cameras a box can run.`}
         actions={
           <>
-            {models.length > 5 && <SearchBox value={search} onChange={setSearch} placeholder="Search models..." className="w-56" />}
             <Button size="sm" onClick={() => setIsCreateOpen(true)} className="h-8 gap-1.5 text-xs font-normal">
               <Plus className="h-3.5 w-3.5" />
               Add Model
@@ -48,6 +48,9 @@ export function DeviceModelsPageClient({ initialModels }: { initialModels: Devic
       />
 
       <div className={`${SURFACE} overflow-hidden`}>
+        <ListToolbar summary={<>{filtered.length === models.length ? `${models.length} ${models.length === 1 ? "model" : "models"}` : `${filtered.length} of ${models.length} models`}<span className="font-normal text-muted-foreground"> · {totalDevices} devices</span></>}>
+          {models.length > 5 && <SearchBox value={search} onChange={setSearch} placeholder="Search models" />}
+        </ListToolbar>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className={THEAD}>
@@ -83,12 +86,12 @@ export function DeviceModelsPageClient({ initialModels }: { initialModels: Devic
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-foreground">{model.name}</span>
                           {!model.is_active && (
-                            <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-muted-foreground">
+                            <Badge variant="outline" className="px-1.5 py-0 text-[11px] text-muted-foreground">
                               Retired
                             </Badge>
                           )}
                         </div>
-                        <span className="block truncate font-mono text-[10px] text-muted-foreground" title={model.description ?? undefined}>
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground" title={model.description ?? undefined}>
                           {model.code}
                           {model.description ? <span className="font-sans"> · {model.description}</span> : null}
                         </span>
@@ -104,7 +107,7 @@ export function DeviceModelsPageClient({ initialModels }: { initialModels: Devic
                           <div className="h-1.5 flex-1 rounded-full bg-muted" aria-hidden="true">
                             <div className="h-full rounded-full bg-primary" style={{ width: `${share * 100}%` }} />
                           </div>
-                          <span className="w-8 text-right text-[11px] text-muted-foreground">{Math.round(share * 100)}%</span>
+                          <span className="w-8 text-right text-[12px] text-muted-foreground">{Math.round(share * 100)}%</span>
                         </div>
                       </td>
                       <td className="px-2 py-3 text-right">

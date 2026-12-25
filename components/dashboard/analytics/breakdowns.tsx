@@ -105,7 +105,7 @@ export function NoisyDevices({ devices }: { devices: EventInsights["devices"] })
       ) : (
         <div className="-mx-4 -mb-4 overflow-x-auto">
           <table className="w-full min-w-[560px] text-xs">
-            <thead className="text-[11px] text-muted-foreground">
+            <thead className="text-[12px] text-muted-foreground">
               <tr className="border-b border-border/40">
                 <th className="px-4 py-2 text-left font-medium">Device</th>
                 <th className="px-2 py-2 text-left font-medium">Customer</th>
@@ -194,7 +194,7 @@ export function HourHeatmap({ heatmap, tz }: { heatmap: EventInsights["heatmap"]
           ))}
           {DAYS.map((day, di) => (
             <div key={day} className="contents">
-              <span className="pr-1 text-[10px] leading-5 text-muted-foreground">{day}</span>
+              <span className="pr-1 text-[11px] leading-5 text-muted-foreground">{day}</span>
               {Array.from({ length: 24 }, (_, h) => {
                 const n = counts.get(`${di + 1}-${h}`) ?? 0;
                 return (
@@ -213,7 +213,7 @@ export function HourHeatmap({ heatmap, tz }: { heatmap: EventInsights["heatmap"]
             </div>
           ))}
         </div>
-        <div className="mt-3 flex items-center justify-end gap-2 text-[10px] text-muted-foreground">
+        <div className="mt-3 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
           Fewer
           <span
             className="h-2 w-24 rounded-full"

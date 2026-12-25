@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Info } from "lucide-react";
+import { Info } from "@/components/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { EventOutcomeCounts } from "@/lib/types";
 import { SURFACE } from "@/components/dashboard/detail-header";
@@ -24,7 +24,7 @@ export { formatCompact, formatDay, formatDuration, formatNumber, formatPct, pars
 
 export function Legend({ items }: { items: Array<{ label: string; color: string }> }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12px] text-muted-foreground">
       {items.map((it) => (
         <span key={it.label} className="flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-[3px]" style={{ background: it.color }} />
@@ -73,17 +73,17 @@ export function CardShell({
 }) {
   return (
     <section className={`${SURFACE} ${className}`}>
-      <header className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border/40">
+      <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-3.5">
         <div>
-          <h2 className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {title}
             {info && <InfoTip label={title}>{info}</InfoTip>}
           </h2>
-          {subtitle && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 text-[12px] text-muted-foreground">{subtitle}</p>}
         </div>
         {action}
       </header>
-      <div className={flush ? "" : "p-4"}>{children}</div>
+      <div className={flush ? "" : "p-5"}>{children}</div>
     </section>
   );
 }

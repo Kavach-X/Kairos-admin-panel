@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { rmaReplaceDeviceAction } from "@/lib/actions/ticket.actions";
 import { toast } from "sonner";
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw } from "@/components/icons";
 import type { CustomerItem, DeviceItem, TicketItem } from "@/lib/types";
 
 interface RmaSwapModalProps {
@@ -180,7 +180,7 @@ export function RmaSwapModal({
                 required
               />
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[12px] text-muted-foreground">
               The broken device will be marked DEFECTIVE and returned to warehouse.
             </p>
           </div>

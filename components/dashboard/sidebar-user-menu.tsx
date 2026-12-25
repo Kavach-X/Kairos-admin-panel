@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, User, ChevronUp } from "lucide-react";
+import { LogOut, User, ChevronUp } from "@/components/icons";
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -19,6 +19,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { AdminPortalContext } from "@/lib/session";
 import { authClient } from "@/lib/auth-client";
 import { signOutAdmin } from "@/lib/actions/auth.actions";
+import { ThemeToggle } from "@/components/dashboard/theme-toggle";
 
 export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalContext }) {
   const router = useRouter();
@@ -52,7 +53,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                         {user.image ? (
                           <AvatarImage src={user.image} alt={user.name || "User"} />
                         ) : null}
-                        <AvatarFallback className="text-[10px] font-medium bg-muted">
+                        <AvatarFallback className="text-[11px] font-medium bg-muted">
                           {initials}
                         </AvatarFallback>
                       </Avatar>
@@ -60,7 +61,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                         <span className="truncate text-xs font-medium text-foreground">
                           {user.name || "Administrator"}
                         </span>
-                        <span className="truncate text-[10px] text-muted-foreground font-mono">
+                        <span className="truncate text-[11px] text-muted-foreground font-mono">
                           {user.email}
                         </span>
                       </div>
@@ -75,7 +76,7 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                 >
                   <div className="px-2 py-1.5">
                     <p className="text-xs font-medium text-foreground">{user.name || "Administrator"}</p>
-                    <p className="truncate text-[10px] text-muted-foreground font-mono">
+                    <p className="truncate text-[11px] text-muted-foreground font-mono">
                       {user.email}
                     </p>
                     <div className="mt-1">
@@ -92,6 +93,8 @@ export function SidebarUserMenu({ adminContext }: { adminContext: AdminPortalCon
                     <User className="mr-2 size-3.5 stroke-[1.75]" />
                     <span>Account Profile</span>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <ThemeToggle />
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={handleSignOut}

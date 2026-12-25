@@ -15,7 +15,7 @@ import { SearchableSelect, type SearchableOption } from "@/components/ui/searcha
 import { updateTicketAction } from "@/lib/actions/ticket.actions";
 import { getVendorsListAction } from "@/lib/actions/device.actions";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, User, Building2, Store } from "lucide-react";
+import { Loader2, RefreshCw, Building2, Store } from "@/components/icons";
 import type { TicketItem, TicketStatus, TicketPriority } from "@/lib/types";
 
 interface TicketDetailsDialogProps {
@@ -116,7 +116,7 @@ export function TicketDetailsDialog({
               {ticket.status}
             </Badge>
           </div>
-          <DialogTitle className="text-xl font-bold leading-snug">
+          <DialogTitle className="text-base font-semibold leading-snug">
             {ticket.title}
           </DialogTitle>
           <DialogDescription>
@@ -202,7 +202,7 @@ export function TicketDetailsDialog({
                     setSelectedVendorId("");
                     setSelectedVendor(null);
                   }}
-                  className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
+                  className="text-[12px] text-muted-foreground hover:text-destructive transition-colors"
                 >
                   Clear (Central Support)
                 </button>

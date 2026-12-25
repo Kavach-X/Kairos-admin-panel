@@ -67,6 +67,8 @@ export async function createAdminUserAction(data: {
   email: string;
   password?: string;
   phoneNumber?: string;
+  role?: string;
+  extraPermissions?: string[];
 }): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
@@ -81,7 +83,7 @@ export async function createAdminUserAction(data: {
       return { success: false, error: json?.message || "Failed to create admin user" };
     }
 
-    revalidatePath("/dashboard/users");
+    revalidatePath("/dashboard/team");
     return { success: true, data: json.data };
   } catch (err: any) {
     return { success: false, error: err?.message || "Network error creating admin user" };
@@ -103,7 +105,7 @@ export async function deleteUserAction(
       return { success: false, error: json?.message || "Failed to delete user" };
     }
 
-    revalidatePath("/dashboard/users");
+    revalidatePath("/dashboard/team");
     return { success: true, data: json.data };
   } catch (err: any) {
     return { success: false, error: err?.message || "Network error deleting user" };

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createTicketAction } from "@/lib/actions/ticket.actions";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/icons";
 import type { CustomerItem, TicketPriority } from "@/lib/types";
 
 interface CreateTicketModalProps {

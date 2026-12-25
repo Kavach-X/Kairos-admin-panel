@@ -5,24 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Building2,
   Store,
-  HardDrive,
   CheckCircle2,
   XCircle,
-  Clock,
-  CreditCard,
   FileText,
   User,
-  Phone,
-  Mail,
-  MapPin,
-  Calendar,
-  ExternalLink,
-  ShieldCheck,
-  Package,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from "@/components/icons";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,10 +22,23 @@ import {
   verifyVendorAction,
 } from "@/lib/actions/vendor.actions";
 import type { VerificationStatus } from "@/lib/types";
+import { VendorCommissionClient, type VendorCommissionInitial } from "@/components/dashboard/finance/vendor-commission-client";
+import { AccountTransactionsList } from "@/components/dashboard/finance/account-transactions";
+import { StatusTabs } from "@/components/dashboard/list-page";
+import { DetailHeader } from "@/components/dashboard/detail-header";
+import { StatTile, StatGroup } from "@/components/dashboard/stat-tile";
+import { SetupChecklist, type SetupStep } from "@/components/dashboard/setup-checklist";
+import type { PayoutAccountRow, VendorFinanceRow } from "@/lib/finance-types";
+
+export type VendorTab = "overview" | "custody" | "installed" | "customers" | "money";
 
 export interface VendorProfileInitial {
   vendor: any | null;
   error: string | null;
+  tab: VendorTab;
+  setup: { finance: VendorFinanceRow | null; accounts: PayoutAccountRow[] | null };
+  /** Loaded only when the Commission & payouts tab is open. */
+  commission: VendorCommissionInitial | null;
 }
 
 export function VendorProfileClient({ initial }: { initial: VendorProfileInitial }) {
@@ -49,7 +51,15 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
   const [error, setError] = React.useState<string | null>(initial.error);
   const [verifying, setVerifying] = React.useState(false);
   const [confirmStatus, setConfirmStatus] = React.useState<VerificationStatus | null>(null);
-  const [activeTab, setActiveTab] = React.useState<"overview" | "custody" | "installed" | "customers">("overview");
+  const [activeTab, setActiveTab] = React.useState<VendorTab>(initial.tab);
+  // The tab is in the URL, so a link can open a vendor straight on their money, and the money tab loads its data on the server
+  const openTab = React.useCallback(
+    (t: VendorTab) => {
+      setActiveTab(t);
+      router.replace(`/dashboard/vendors/${encodeURIComponent(vendorId)}${t === "overview" ? "" : `?tab=${t}`}`, { scroll: false });
+    },
+    [router, vendorId]
+  );
 
   const fetchVendor = React.useCallback(async () => {
     if (!vendorId) return;
@@ -123,13 +133,14 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Vendors
         </Link>
+
+
       </div>
     );
   }
 
   const profile = vendor.vendorProfile;
   const owner = vendor.owner;
-  const bank = vendor.bankDetails?.[0];
   const custodianDevices = vendor.custodianDevices || [];
   const installedDevices = vendor.installedDevices || [];
   const managedCustomers = vendor.managedCustomers || [];
@@ -153,177 +164,114 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
     className: "bg-zinc-500/10 text-zinc-700 dark:text-zinc-400 border-zinc-500/20",
   };
 
+  const fin = initial.setup.finance;
+  const accounts = initial.setup.accounts ?? [];
+  const setupSteps: SetupStep[] | null = fin
+    ? [
+        {
+          label: "KYC verified",
+          done: kycStatus === "VERIFIED",
+          hint: kycStatus === "REJECTED" ? "KYC was rejected. The vendor must correct their documents." : "Check their company documents, then approve.",
+          action: kycStatus === "PENDING" ? { label: "Approve KYC", onClick: () => setConfirmStatus("VERIFIED") } : undefined,
+        },
+        {
+          label: "Deal given",
+          done: fin.deal.status === "RUNNING" || fin.deal.status === "WAITING",
+          hint: "Without a deal the vendor earns nothing on new sales.",
+          action: { label: "Give a deal", onClick: () => openTab("money") },
+        },
+        {
+          label: "Bank account checked",
+          done: accounts.some((a) => a.active && a.verificationStatus === "VERIFIED"),
+          hint: accounts.length ? "The vendor added a bank account. Check it before the first payout." : "The vendor adds a bank account in their app; you check it before the first payout.",
+          action: accounts.length ? { label: "Check the bank account", onClick: () => openTab("money") } : undefined,
+        },
+      ]
+    : null;
+
   return (
-    <div className="flex flex-col gap-6 pb-12">
-      {/* Top Navigation & Breadcrumb */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/dashboard/vendors"
-          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Vendors
-        </Link>
+    <div className="flex flex-col gap-5 pb-12">
+      <DetailHeader
+        back={{ href: "/dashboard/vendors", label: "Vendors" }}
+        title={profile?.companyName || vendor.name}
+        badges={
+          <>
+            {profile?.vendorCode && (
+              <Badge variant="outline" className="px-1.5 py-0 font-mono text-[11px]">
+                {profile.vendorCode}
+              </Badge>
+            )}
+            <Badge variant={kycStatus === "VERIFIED" ? "success" : kycStatus === "REJECTED" ? "destructive" : "warning"} className="px-1.5 py-0 text-[11px]">
+              {kycConfig.label}
+            </Badge>
+            {vendor.status && vendor.status !== "ACTIVE" && (
+              <Badge variant="secondary" className="px-1.5 py-0 text-[11px]">
+                {String(vendor.status).charAt(0) + String(vendor.status).slice(1).toLowerCase()}
+              </Badge>
+            )}
+          </>
+        }
+        meta={[
+          (profile?.legalName || profile?.companyName) && <>Legal name: {profile?.legalName || profile?.companyName}</>,
+          profile?.panNumber && <span className="font-mono">PAN {profile.panNumber}</span>,
+          profile?.gstNumber ? <span className="font-mono">GSTIN {profile.gstNumber}</span> : <>No GSTIN</>,
+        ]}
+        actions={
+          kycStatus === "PENDING" ? (
+            <>
+              <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs text-destructive" onClick={() => setConfirmStatus("REJECTED")} disabled={verifying}>
+                <XCircle className="size-3.5" />
+                Reject KYC
+              </Button>
+              <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setConfirmStatus("VERIFIED")} disabled={verifying}>
+                <CheckCircle2 className="size-3.5" />
+                Approve KYC
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
 
-        {/* Quick Verification Actions */}
-        {kycStatus === "PENDING" && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              className="h-8 text-xs gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white"
-              onClick={() => setConfirmStatus("VERIFIED")}
-              disabled={verifying}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Approve KYC
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              className="h-8 text-xs gap-1.5"
-              onClick={() => setConfirmStatus("REJECTED")}
-              disabled={verifying}
-            >
-              <XCircle className="h-3.5 w-3.5" />
-              Reject
-            </Button>
-          </div>
-        )}
-      </div>
+      <StatGroup>
+        <StatTile label="Devices they hold" value={String(custodianDevices.length)} info="Boxes we gave this vendor that are not installed yet: their shelf stock." />
+        <StatTile label="Installed by them" value={String(installedDevices.length)} info="Boxes this vendor installed at customer sites." />
+        <StatTile label="Customers they manage" value={String(managedCustomers.length)} info="Customer accounts this vendor services now." />
+      </StatGroup>
 
-      {/* Hero Header */}
-      <Card className="border-border/60 bg-card p-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
-              <Store className="h-6 w-6" />
-            </span>
-            <div className="flex flex-col">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
-                  {profile?.companyName || vendor.name}
-                </h1>
-                {profile?.vendorCode && (
-                  <Badge variant="outline" className="font-mono text-xs font-semibold bg-primary/10 text-primary border-primary/20">
-                    {profile.vendorCode}
-                  </Badge>
-                )}
-                <Badge variant="outline" className={kycConfig.className}>
-                  {kycConfig.label}
-                </Badge>
-                <Badge variant="outline" className="text-xs">
-                  {vendor.status}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
-                Legal Entity: <span className="font-medium text-foreground">{profile?.legalName || profile?.companyName || vendor.name}</span>
-                {profile?.panNumber && <> • PAN: <span className="font-mono text-foreground">{profile.panNumber}</span></>}
-                {profile?.gstNumber && <> • GSTIN: <span className="font-mono text-foreground">{profile.gstNumber}</span></>}
-              </p>
-            </div>
-          </div>
-        </div>
-      </Card>
+      {setupSteps && <SetupChecklist title="Vendor setup" steps={setupSteps} />}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="p-4 border-border/60 bg-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Shelf Stock (Custody)</span>
-            <Package className="h-4 w-4 text-primary" />
-          </div>
-          <div className="text-2xl font-bold text-foreground mt-2">
-            {custodianDevices.length} <span className="text-xs font-normal text-muted-foreground">Units</span>
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Unallocated consignment</p>
-        </Card>
+      <StatusTabs<VendorTab>
+        label="Vendor sections"
+        active={activeTab}
+        onChange={openTab}
+        tabs={[
+          { value: "overview", label: "Overview" },
+          { value: "custody", label: "Devices they hold", count: custodianDevices.length },
+          { value: "installed", label: "Installed", count: installedDevices.length },
+          { value: "customers", label: "Customers", count: managedCustomers.length },
+          { value: "money", label: "Commission & payouts" },
+        ]}
+      />
 
-        <Card className="p-4 border-border/60 bg-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Installed Field Fleet</span>
-            <HardDrive className="h-4 w-4 text-emerald-500" />
+      {activeTab === "money" &&
+        (initial.commission ? (
+          <div className="flex flex-col gap-4">
+            <VendorCommissionClient initial={initial.commission} embedded />
+            <AccountTransactionsList accountId={vendorId} accountName={profile?.companyName || vendor.name} accountType="VENDOR" />
           </div>
-          <div className="text-2xl font-bold text-foreground mt-2 text-emerald-600 dark:text-emerald-400">
-            {installedDevices.length} <span className="text-xs font-normal text-muted-foreground">Units</span>
+        ) : (
+          <div className="flex flex-col gap-3" aria-busy="true">
+            <Skeleton className="h-24" />
+            <Skeleton className="h-64" />
           </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Operational at client sites</p>
-        </Card>
-
-        <Card className="p-4 border-border/60 bg-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Managed Stores</span>
-            <Building2 className="h-4 w-4 text-primary" />
-          </div>
-          <div className="text-2xl font-bold text-foreground mt-2">
-            {managedCustomers.length} <span className="text-xs font-normal text-muted-foreground">Stores</span>
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5">Subscribed customers</p>
-        </Card>
-
-        <Card className="p-4 border-border/60 bg-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Payout Bank Account</span>
-            <CreditCard className="h-4 w-4 text-primary" />
-          </div>
-          <div className="text-sm font-semibold text-foreground mt-2 truncate">
-            {bank?.bank_name || "Not Added"}
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-0.5 font-mono">
-            {bank?.account_no ? `•••• ${bank.account_no.slice(-4)}` : "Awaiting details"}
-          </p>
-        </Card>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-muted/40 rounded-lg border border-border/50">
-        <button
-          onClick={() => setActiveTab("overview")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            activeTab === "overview"
-              ? "bg-card text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          }`}
-        >
-          Company & Contact Details
-        </button>
-        <button
-          onClick={() => setActiveTab("custody")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            activeTab === "custody"
-              ? "bg-card text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          }`}
-        >
-          Shelf Custody Stock ({custodianDevices.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("installed")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            activeTab === "installed"
-              ? "bg-card text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          }`}
-        >
-          Installed Field Devices ({installedDevices.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("customers")}
-          className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-            activeTab === "customers"
-              ? "bg-card text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          }`}
-        >
-          Managed Customer Stores ({managedCustomers.length})
-        </button>
-      </div>
+        ))}
 
       {/* Tab 1: Overview & Compliance */}
       {activeTab === "overview" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="border-border/60 bg-card p-5">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4 text-primary" />
+          <Card className="p-5">
+            <h3 className="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-muted-foreground">
+              <FileText className="size-3.5" />
               Tax & KYB Compliance
             </h3>
             <div className="flex flex-col gap-2.5 text-xs">
@@ -356,9 +304,9 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
             </div>
           </Card>
 
-          <Card className="border-border/60 bg-card p-5">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2 mb-3">
-              <User className="h-4 w-4 text-primary" />
+          <Card className="p-5">
+            <h3 className="mb-3 flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-wider text-muted-foreground">
+              <User className="size-3.5" />
               Primary Contact & Banking
             </h3>
             <div className="flex flex-col gap-2.5 text-xs">
@@ -380,18 +328,6 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
                   {owner?.phoneNumberVerified && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
                 </div>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-border/40">
-                <span className="text-muted-foreground">Bank Name</span>
-                <span className="font-medium text-foreground">{bank?.bank_name || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-border/40">
-                <span className="text-muted-foreground">Account Number</span>
-                <span className="font-mono text-foreground">{bank?.account_no || "N/A"}</span>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground">IFSC Code</span>
-                <span className="font-mono text-foreground">{bank?.ifsc || "N/A"}</span>
-              </div>
             </div>
           </Card>
         </div>
@@ -399,10 +335,10 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
 
       {/* Tab 2: Shelf Custody Stock */}
       {activeTab === "custody" && (
-        <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/30 border-b border-border/50 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Device ID</th>
                   <th className="px-4 py-3 font-semibold">Model</th>
@@ -445,10 +381,10 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
 
       {/* Tab 3: Installed Field Devices */}
       {activeTab === "installed" && (
-        <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/30 border-b border-border/50 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Device ID</th>
                   <th className="px-4 py-3 font-semibold">Model</th>
@@ -485,7 +421,7 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
                                 isOnline ? "bg-emerald-500 animate-pulse" : "bg-zinc-400"
                               }`}
                             />
-                            <span className="text-[11px] font-medium">
+                            <span className="text-[12px] font-medium">
                               {isOnline ? "Online" : "Offline"}
                             </span>
                           </span>
@@ -505,10 +441,10 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
 
       {/* Tab 4: Managed Customers */}
       {activeTab === "customers" && (
-        <div className="overflow-hidden rounded-lg border border-border/60 bg-card">
+        <div className="overflow-hidden rounded-lg border border-border/80 bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-muted/30 border-b border-border/50 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <thead className="border-b border-border bg-muted/30 text-[12px] font-medium text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-semibold">Store Name</th>
                   <th className="px-4 py-3 font-semibold">Owner Contact</th>
@@ -535,7 +471,7 @@ export function VendorProfileClient({ initial }: { initial: VendorProfileInitial
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           <div className="text-foreground">{c.owner?.name}</div>
-                          <div className="text-[11px] font-mono">{c.owner?.email}</div>
+                          <div className="text-[12px] font-mono">{c.owner?.email}</div>
                         </td>
                         <td className="px-4 py-3 font-medium text-foreground">
                           {c._count?.devices || 0} Units

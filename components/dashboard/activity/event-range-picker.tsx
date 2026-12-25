@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarRange, Pencil, X } from "lucide-react";
+import { CalendarRange, Pencil, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { useNow } from "@/components/dashboard/use-now";
 import { EVENT_RANGES, type EventFilters, type EventRangeKey } from "./event-filters";
@@ -90,7 +90,7 @@ export function EventRangePicker({
 
       {editing && (
         <div className="flex w-full flex-wrap items-center gap-2 rounded-md border border-border/60 bg-card p-2 sm:w-auto">
-          <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
             From
             <input
               type="datetime-local"
@@ -100,7 +100,7 @@ export function EventRangePicker({
               className="h-7 rounded border border-border/60 bg-background px-1.5 text-xs text-foreground"
             />
           </label>
-          <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
             To
             <input
               type="datetime-local"
@@ -116,7 +116,7 @@ export function EventRangePicker({
           <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditing(false)}>
             Cancel
           </Button>
-          {error && <span className="basis-full text-[11px] text-destructive">{error}</span>}
+          {error && <span className="basis-full text-[12px] text-destructive">{error}</span>}
         </div>
       )}
     </>

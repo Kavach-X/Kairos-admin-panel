@@ -13,7 +13,7 @@ import {
   Sparkles,
   Video,
   XCircle,
-} from "lucide-react";
+} from "@/components/icons";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +46,7 @@ export function describeEventDecision(event: RawEvent): { title: string; detail:
     CONFIRMED_ALERT: "AI had flagged a threat",
     DISCARDED_FALSE_ALARM: "AI had marked it a false alarm",
     PENDING_UPLOAD: "media was not uploaded yet",
+    UPLOAD_FAILED: "the upload had failed",
     RECORDED: "AI had not decided yet",
     PROCESSING_AI: "AI had not decided yet",
   };
@@ -61,6 +62,8 @@ export function describeEventDecision(event: RawEvent): { title: string; detail:
   switch (status) {
     case "PENDING_UPLOAD":
       return { title: "Waiting for media", detail: "The EdgeBox has not finished uploading the snapshot or clip yet.", tone: "pending" };
+    case "UPLOAD_FAILED":
+      return { title: "Upload never finished", detail: "The EdgeBox did not finish uploading the snapshot or clip, so the AI had nothing to check. If a clip arrives later this event is revived.", tone: "pending" };
     case "RECORDED":
     case "PROCESSING_AI":
       return { title: "AI has not made a final decision", detail: "Analysis is still running, queued, or failed. You can decide manually.", tone: "pending" };
@@ -125,7 +128,7 @@ function toItems(event: RawEvent): AnalysisItem[] {
 }
 
 function StatusChip({ item }: { item: AnalysisItem }) {
-  const base = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold";
+  const base = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-semibold";
   if (item.aiStatus === "FAILED") {
     return (
       <span className={cn(base, "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400")}>
@@ -193,7 +196,7 @@ export function AiAnalysisSections({ event }: { event: RawEvent }) {
           {item.aiStatus === "COMPLETED" && item.objects.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {item.objects.map((obj, i) => (
-                <span key={i} className="rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 font-medium text-[11px] text-primary">
+                <span key={i} className="rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 font-medium text-[12px] text-primary">
                   {obj}
                 </span>
               ))}

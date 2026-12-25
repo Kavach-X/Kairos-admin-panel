@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Check, Copy, Loader2, Network, Plus, RefreshCw, RotateCw, Terminal, Trash2, Wrench } from "lucide-react";
+import { AlertTriangle, Check, Copy, Loader2, Network, Plus, RefreshCw, RotateCw, Terminal, Trash2, Wrench } from "@/components/icons";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -239,7 +239,7 @@ export function DeviceTunnelPanel({
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   {badge}
                   {working && (
-                    <span className="font-mono text-[11px] text-muted-foreground" aria-live="polite">
+                    <span className="font-mono text-[12px] text-muted-foreground" aria-live="polite">
                       {busy ? `${elapsed}s` : "in progress"}
                     </span>
                   )}
@@ -247,7 +247,7 @@ export function DeviceTunnelPanel({
                 <p className="text-xs text-muted-foreground">{blurb}</p>
 
                 {state === "FAILED" && info.last_error && (
-                  <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-left font-mono text-[11px] break-words text-destructive">
+                  <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-left font-mono text-[12px] break-words text-destructive">
                     {info.last_error}
                   </p>
                 )}
@@ -313,7 +313,7 @@ export function DeviceTunnelPanel({
                   </Button>
                 </div>
                 {fixing ? (
-                  <p className="text-[11px] text-muted-foreground" aria-live="polite">
+                  <p className="text-[12px] text-muted-foreground" aria-live="polite">
                     {fixing === "restart" ? "Restarting the tunnel service on the device" : "Reinstalling the tunnel service on the device"}
                     {" "}({elapsed}s). {FIX_WAIT_LABEL[fixing]}
                   </p>
@@ -342,7 +342,7 @@ export function DeviceTunnelPanel({
             {sshCommand && state === "CREATED" && (
               <div className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2">
                 <Terminal className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                <code className="min-w-0 flex-1 font-mono text-[11px] break-all text-foreground">{sshCommand}</code>
+                <code className="min-w-0 flex-1 font-mono text-[12px] break-all text-foreground">{sshCommand}</code>
                 <CopyButton value={sshCommand} label="SSH command" />
               </div>
             )}
@@ -354,7 +354,7 @@ export function DeviceTunnelPanel({
                 </summary>
                 <ul className="mt-2 flex flex-col gap-1.5">
                   {info.audit.slice(0, 6).map((a, i) => (
-                    <li key={`${a.createdAt}-${i}`} className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                    <li key={`${a.createdAt}-${i}`} className="flex flex-wrap items-center gap-2 font-mono text-[12px]">
                       <span className={a.result === "SUCCESS" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}>
                         {a.result === "SUCCESS" ? "✓" : "✗"}
                       </span>

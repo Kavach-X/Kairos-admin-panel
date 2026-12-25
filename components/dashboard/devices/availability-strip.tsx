@@ -132,7 +132,7 @@ export function AvailabilityStrip({
           </div>
         )}
       </div>
-      <span className="text-[11px] text-muted-foreground">
+      <span className="text-[12px] text-muted-foreground">
         {coverage !== null ? `Sent data in ${coverage.toFixed(0)}% of the hours, last ${rangeLabel}` : "Data history"}
       </span>
     </div>

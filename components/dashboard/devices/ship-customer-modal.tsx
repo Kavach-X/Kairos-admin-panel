@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect, type SearchableOption } from "@/components/ui/searchable-select";
-import { Truck, RefreshCw, AlertCircle, CheckCircle2, Copy, Check } from "lucide-react";
+import { Truck, RefreshCw, AlertCircle, CheckCircle2, Copy, Check } from "@/components/icons";
 import type { Device } from "@/lib/types";
 import { shipToCustomerAction } from "@/lib/actions/device.actions";
 import { getCustomersAction } from "@/lib/actions/customer.actions";
@@ -142,7 +142,7 @@ export function ShipCustomerModal({
 
             <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-card">
               <div>
-                <span className="text-[10px] uppercase text-muted-foreground font-medium">
+                <span className="text-[11px] uppercase text-muted-foreground font-medium">
                   Claim Code
                 </span>
                 <p className="text-lg font-bold font-mono tracking-widest text-primary mt-0.5">

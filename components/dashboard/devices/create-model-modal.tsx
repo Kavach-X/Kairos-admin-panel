@@ -4,7 +4,7 @@ import * as React from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { RefreshCw, AlertCircle } from "lucide-react";
+import { RefreshCw, AlertCircle } from "@/components/icons";
 import { toast } from "sonner";
 import { createDeviceModelAction, updateDeviceModelAction } from "@/lib/actions/device.actions";
 import type { DeviceModel } from "@/lib/types";
@@ -158,7 +158,7 @@ function ModelForm({
           </Field>
         </div>
 
-        <p className="text-[11px] text-muted-foreground">Max cameras also sets how many cameras a device of this model can add.</p>
+        <p className="text-[12px] text-muted-foreground">Max cameras also sets how many cameras a device of this model can add.</p>
 
         <DialogFooter className="mt-1">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>

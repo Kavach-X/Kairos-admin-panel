@@ -18,6 +18,8 @@ import type {
   DeviceTunnelInfo,
   CloudflareFixMode,
   CloudflareFixResult,
+  RemoteAccessInfo,
+  RemoteAccessMode,
 } from "@/lib/types";
 
 const BACKEND_URL =
@@ -467,8 +469,8 @@ export async function assignToCustomerAction(data: {
 
 export async function unassignDeviceAction(
   deviceId: string,
-  data?: { targetStatus?: string; notes?: string }
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  data?: { targetStatus?: string; notes?: string; confirmCancelSubscription?: boolean }
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -482,7 +484,7 @@ export async function unassignDeviceAction(
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to unassign device" };
+      return { success: false, error: json?.message || "Failed to unassign device", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");
@@ -494,8 +496,9 @@ export async function unassignDeviceAction(
 
 export async function decommissionDeviceAction(
   deviceId: string,
-  reason?: string
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  reason?: string,
+  confirmCancelSubscription = false
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -503,13 +506,13 @@ export async function decommissionDeviceAction(
       {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ reason, confirmCancelSubscription }),
       }
     );
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to decommission device" };
+      return { success: false, error: json?.message || "Failed to decommission device", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");
@@ -548,8 +551,9 @@ export async function moveToMaintenanceAction(
 
 export async function returnToStockAction(
   deviceId: string,
-  notes?: string
-): Promise<{ success: boolean; data?: any; error?: string }> {
+  notes?: string,
+  confirmCancelSubscription = false
+): Promise<{ success: boolean; data?: any; error?: string; errorCode?: string }> {
   try {
     const reqHeaders = await getAdminHeaders();
     const res = await backendFetch(
@@ -557,13 +561,13 @@ export async function returnToStockAction(
       {
         method: "POST",
         headers: reqHeaders,
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ notes, confirmCancelSubscription }),
       }
     );
 
     const json = await res.json();
     if (!res.ok) {
-      return { success: false, error: json?.message || "Failed to return device to stock" };
+      return { success: false, error: json?.message || "Failed to return device to stock", errorCode: json?.errorCode };
     }
 
     revalidatePath("/dashboard/devices");
@@ -745,5 +749,82 @@ export async function fixDeviceCloudflareAction(
       return { success: false, error: "No answer in time. The fix may still be running on the device; check the status in a moment." };
     }
     return { success: false, error: err?.message || "Network error running the tunnel fix" };
+  }
+}
+
+// ─── Remote SSH access (on-demand window) ───────────────────────────
+// The shared secret is added here, on the server, and never reaches the browser.
+
+async function remoteAccessHeaders(): Promise<Record<string, string>> {
+  const reqHeaders = await getAdminHeaders();
+  const secret = process.env.ADMIN_PANEL_SECRET || "";
+  if (secret) reqHeaders["x-admin-panel-secret"] = secret;
+  return reqHeaders;
+}
+
+export async function requestRemoteAccessAction(
+  deviceId: string,
+  body: { mode: "open"; ttl: number; public_key: string } | { mode: Exclude<RemoteAccessMode, "open"> }
+): Promise<{ success: boolean; data?: { request_id: string; status: "pending" }; error?: string }> {
+  try {
+    if (!process.env.ADMIN_PANEL_SECRET) {
+      return { success: false, error: "ADMIN_PANEL_SECRET is not set on the admin panel server." };
+    }
+    const res = await backendFetch(`${BACKEND_URL}/api/v1/devices/${encodeURIComponent(deviceId)}/remote-access`, {
+      method: "POST",
+      headers: await remoteAccessHeaders(),
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      if (res.status === 403) return { success: false, error: "You are not allowed to open SSH access (super admin only)." };
+      if (res.status === 429) return { success: false, error: json?.message || "Too many SSH open requests. Try again in a few minutes." };
+      return { success: false, error: json?.message || "Could not send the SSH request" };
+    }
+    return { success: true, data: json.data };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Network error sending the SSH request" };
+  }
+}
+
+export async function getRemoteAccessAction(
+  deviceId: string
+): Promise<{ success: boolean; data?: RemoteAccessInfo; error?: string }> {
+  try {
+    if (!process.env.ADMIN_PANEL_SECRET) {
+      return { success: false, error: "ADMIN_PANEL_SECRET is not set on the admin panel server." };
+    }
+    const res = await backendFetch(`${BACKEND_URL}/api/v1/devices/${encodeURIComponent(deviceId)}/remote-access`, {
+      headers: await remoteAccessHeaders(),
+      cache: "no-store",
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) return { success: false, error: json?.message || "Could not load SSH status" };
+    return { success: true, data: json.data as RemoteAccessInfo };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Network error loading SSH status" };
+  }
+}
+
+/** Switch the service bypass of a device: the box keeps its cameras and uploads without a subscription. Billing is not touched. */
+export async function setServiceBypassAction(
+  deviceId: string,
+  enabled: boolean
+): Promise<{ success: boolean; data?: { serviceBypass: boolean; sync?: string }; error?: string }> {
+  try {
+    const reqHeaders = await getAdminHeaders();
+    const res = await backendFetch(
+      `${BACKEND_URL}/api/v1/devices/admin/${encodeURIComponent(deviceId)}/service-bypass`,
+      { method: "PATCH", headers: reqHeaders, body: JSON.stringify({ enabled }) }
+    );
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      return { success: false, error: json?.message || "Failed to change the service bypass" };
+    }
+    revalidatePath(`/dashboard/devices/${encodeURIComponent(deviceId)}`);
+    return { success: true, data: json.data };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Network error changing the service bypass" };
   }
 }

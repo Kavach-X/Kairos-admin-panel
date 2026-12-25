@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Building2, Clock, Cpu, Video } from "lucide-react";
+import { Building2, Clock, Cpu, Video } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { getDeviceByIdAction } from "@/lib/actions/device.actions";
 import { DeviceDetailSkeleton } from "@/components/dashboard/page-skeletons";
 import { DeviceEventsSummary } from "@/components/dashboard/devices/device-events-summary";
 import { DeviceTelemetryPanel } from "@/components/dashboard/devices/device-telemetry-panel";
 import { DeviceTunnelPanel } from "@/components/dashboard/devices/device-tunnel-panel";
+import { DeviceRemoteAccessPanel } from "@/components/dashboard/devices/device-remote-access-panel";
+import { ServiceBypassToggle } from "@/components/dashboard/devices/service-bypass-toggle";
 import { DeviceDetailTabs } from "@/components/dashboard/devices/device-detail-tabs";
 import { LastSeen } from "@/components/dashboard/devices/relative-time";
 import { statusBadgeStyles } from "@/components/dashboard/devices/device-status";
-import { modelSpecRows } from "@/components/dashboard/devices/model-specs";
+import { modelSpecRows, readModelSpecs } from "@/components/dashboard/devices/model-specs";
+import { DeviceSubscriptionCard } from "@/components/dashboard/billing/device-subscription-card";
 import { CameraRow } from "@/components/dashboard/customers/customer-detail-client";
 import { EmptyTableRow } from "@/components/dashboard/list-page";
 import { CardShell } from "@/components/dashboard/analytics/viz";
@@ -51,13 +54,18 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
         mono
         badges={
           <>
-            <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${status.className}`}>
+            <Badge variant="outline" className={`px-1.5 py-0 text-[11px] ${status.className}`}>
               {status.label}
             </Badge>
             <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className={`size-1.5 rounded-full ${device.online ? "bg-emerald-500" : "bg-zinc-400"}`} />
               {device.online ? "Online" : "Offline"}
             </span>
+            <ServiceBypassToggle
+              deviceId={device.device_id}
+              initial={Boolean(device.serviceBypass)}
+              disabled={device.inventory_status === "DECOMMISSIONED"}
+            />
           </>
         }
         meta={[
@@ -112,14 +120,12 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
                   <tr>
                     <th className={TH}>Camera</th>
                     <th className={TH}>Address</th>
-                    <th className={TH}>Stream</th>
-                    <th className={TH}>Detects</th>
                     <th className={TH}>Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   {cameras.length === 0 ? (
-                    <EmptyTableRow colSpan={5} icon={Video} title="No cameras yet" hint="Cameras appear here once they are added at the customer's site." />
+                    <EmptyTableRow colSpan={3} icon={Video} title="No cameras yet" hint="Cameras appear here once they are added at the customer's site." />
                   ) : (
                     cameras.map((cam) => <CameraRow key={cam.id} cam={cam} />)
                   )}
@@ -131,6 +137,19 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
         hardware={
           <>
             <DeviceTunnelPanel key={device.device_id} deviceId={device.device_id} inventoryStatus={device.inventory_status} />
+            <DeviceRemoteAccessPanel key={`ssh-${device.device_id}`} deviceId={device.device_id} />
+            <CardShell title="Subscription">
+              <DeviceSubscriptionCard
+                device={{
+                  deviceId: device.device_id,
+                  accountId: device.businessAccountId,
+                  modelCode: device.modelCode,
+                  customerName: customer?.name ?? null,
+                  maxCameras: readModelSpecs(device.model?.specs).maxCameras,
+                }}
+                canSubscribe={Boolean(device.businessAccountId) && (device.inventory_status === "ASSIGNED" || device.inventory_status === "INSTALLED")}
+              />
+            </CardShell>
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
               <CardShell title="Installation">
                 <Facts
@@ -150,7 +169,12 @@ async function DeviceDetail({ params }: { params: Promise<{ deviceId: string }> 
                     { label: "Held by", value: custodian },
                     { label: "Installed by", value: device.installedByVendor?.name || "Direct" },
                     { label: "Address", value: device.installation_address },
+                    { label: "Customer's name for it", value: device.displayName || null },
                     { label: "First activated", value: device.activated_at ? DATE.format(new Date(device.activated_at)) : "Never" },
+                    {
+                      label: "Last activated",
+                      value: device.lastActivatedAt && device.lastActivatedAt !== device.activated_at ? DATE.format(new Date(device.lastActivatedAt)) : null,
+                    },
                   ]}
                 />
                 {device.installation_notes && (
