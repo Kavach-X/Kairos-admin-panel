@@ -48,12 +48,14 @@ function mediaOf(event: CameraEventDetail): MediaItem[] {
       const url = t.viewUrl || t.thumbnailUrl || t.view_url || t.thumbnail_url;
       return url ? [{ key: t.id || `t${i}`, kind: "image", url, thumb: url, label: thumbs.length > 1 ? `Snapshot ${i + 1}` : "Snapshot" }] : [];
     });
-  const videos = [...(event.videos ?? [])]
+  // A clip record exists as soon as its upload link is made. Only uploaded clips have a file to play.
+  const uploaded = (event.videos ?? []).filter((v) => v.isRecorded);
+  const videos = [...uploaded]
     .sort((a, b) => (a.sequenceNumber ?? 0) - (b.sequenceNumber ?? 0))
     .flatMap((v, i): MediaItem[] => {
       const url = v.playbackUrl || v.clipUrl;
       const secs = v.durationSeconds ? ` · ${v.durationSeconds}s` : "";
-      return url ? [{ key: v.id || `v${i}`, kind: "video", url, label: `${(event.videos?.length ?? 0) > 1 ? `Clip ${i + 1}` : "Clip"}${secs}` }] : [];
+      return url ? [{ key: v.id || `v${i}`, kind: "video", url, label: `${uploaded.length > 1 ? `Clip ${i + 1}` : "Clip"}${secs}` }] : [];
     });
   return [...images, ...videos];
 }
@@ -116,6 +118,7 @@ export function EventDetailClient({ initial }: { initial: EventDetailInitial }) 
   const media = mediaOf(event).filter((m) => !failed.has(m.url));
   const active = media.find((m) => m.key === activeKey) ?? defaultMedia(media);
   const markFailed = (url: string) => setFailed((prev) => new Set(prev).add(url));
+  const clipMissing = !!event.videos?.length && !event.videos.some((v) => v.isRecorded);
 
   const aiFailed = [...(event.thumbnails ?? []), ...(event.videos ?? [])].some((m) => m.aiStatus === "FAILED");
   const decision = describeEventDecision(event);
@@ -229,6 +232,12 @@ export function EventDetailClient({ initial }: { initial: EventDetailInitial }) 
                 </>
               )}
             </div>
+
+            {clipMissing && (
+              <p className="border-t border-border/40 px-3 py-2 text-xs text-muted-foreground">
+                The video clip for this event was not uploaded.
+              </p>
+            )}
 
             {media.length > 1 && (
               <div className="flex gap-2 overflow-x-auto border-t border-border/40 p-2">
