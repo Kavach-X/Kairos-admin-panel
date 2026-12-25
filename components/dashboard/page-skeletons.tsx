@@ -158,66 +158,55 @@ export function DetailPageSkeleton() {
   );
 }
 
-/** Events page: header, status tabs, filter row, then the list + review pane split (same sizes as the page). */
+/** Events page: header with actions, segmented status tabs, filter row, then one full-width list (same sizes as the page). */
 export function EventsPageSkeleton() {
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem)] lg:min-h-[30rem]" aria-busy="true">
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-3 w-64" />
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[30rem]" aria-busy="true">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <Line box="h-7" bar="h-5" className="w-20" />
+          <Line box="h-4" className="mt-1 w-80 max-w-full" />
         </div>
-        <Skeleton className="hidden h-3 w-72 lg:block" />
+        <div className="flex items-center gap-3">
+          <Skeleton className="hidden h-3 w-72 lg:block" />
+          <Skeleton className="h-3 w-16" />
+          <Skeleton className="h-8 w-20" />
+        </div>
       </div>
-      <TabsSkeleton widths={[56, 90, 110, 84, 96]} />
-      <div className="flex flex-wrap gap-2">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-8 w-28" />
+      <div className="inline-flex max-w-full shrink-0 items-center gap-0.5 self-start overflow-hidden rounded-lg bg-muted p-0.5">
+        {[16, 68, 96, 68, 68, 84].map((w, i) => (
+          <div key={i} className={`flex h-7 shrink-0 items-center rounded-md px-2.5 ${i === 0 ? "bg-card" : ""}`}>
+            <Skeleton className="h-3" style={{ width: w }} />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="h-8 w-full sm:w-64" />
+        <Skeleton className="h-8 w-32" />
         <Skeleton className="h-8 w-28" />
         <Skeleton className="h-8 w-44" />
         <Skeleton className="h-8 w-48" />
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(340px,420px)_1fr] lg:grid-rows-[minmax(0,1fr)]">
-        <div className={`${SURFACE} overflow-hidden`}>
-          <div className="border-b border-border/40 bg-muted/50 px-3 py-1.5">
-            <Skeleton className="h-2.5 w-12" />
-          </div>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex gap-3 border-b border-border/30 px-3 py-2.5">
-              <Skeleton className="h-11 w-16 shrink-0" />
-              <div className="flex-1 space-y-1.5">
-                <div className="flex justify-between">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-2.5 w-12" />
-                </div>
-                <div className="flex gap-1">
-                  <Skeleton className="h-4 w-10" />
-                  <Skeleton className="h-4 w-20" />
-                </div>
-                <Skeleton className="h-2.5 w-40" />
-              </div>
-            </div>
-          ))}
+      <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/80 bg-card lg:flex-1">
+        <div className="border-b border-border bg-muted px-3 py-1.5">
+          <Line box="h-4" className="w-12" />
         </div>
-        <div className={`${SURFACE} hidden space-y-4 p-4 lg:block`}>
-          <div className="flex justify-between">
-            <div className="space-y-1.5">
-              <Skeleton className="h-4 w-44" />
-              <Skeleton className="h-3 w-60" />
-            </div>
-            <Skeleton className="h-8 w-28" />
-          </div>
-          <Skeleton className="aspect-video w-full" />
-          <Skeleton className="h-14 w-full" />
-          <div className="grid grid-cols-2 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="space-y-1">
-                <Skeleton className="h-2.5 w-16" />
-                <Skeleton className="h-3 w-28" />
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="flex gap-3 border-b border-l-2 border-border/30 border-l-transparent px-3 py-2.5">
+            <Skeleton className="h-11 w-16 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <Line className="w-24" />
+                <Line className="w-14" />
               </div>
-            ))}
+              <div className="flex gap-1">
+                <Skeleton className="h-4 w-10" />
+                <Skeleton className="h-4 w-24" />
+              </div>
+              <Line box="h-[18px]" className="w-56 max-w-full" />
+            </div>
           </div>
-        </div>
+        ))}
       </div>
     </div>
   );
